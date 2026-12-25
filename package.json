@@ -7,7 +7,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src e2e",
-    "test": "vitest run",
+    "test": "vitest run src",
     "e2e": "playwright test",
     "build": "vite build",
     "build:single": "vite build --mode single",
