@@ -21,6 +21,29 @@ async function recipe(page: Page) {
   return { name: file.suggestedFilename(), path, data: JSON.parse(await readFile(path, 'utf8')) }
 }
 
+/** Waits until something with this name has really been written to the device. */
+async function waitUntilSaved(page: Page, store: 'projects' | 'motifs', name: string) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (from) =>
+          new Promise<string[]>((resolve, reject) => {
+            const request = indexedDB.open('knitting-project')
+            request.onerror = () => reject(request.error)
+            request.onsuccess = () => {
+              const all = request.result.transaction(from).objectStore(from).getAll()
+              all.onsuccess = () => {
+                request.result.close()
+                resolve(all.result.map((v: { name: string }) => v.name))
+              }
+            }
+          }),
+        store,
+      ),
+    )
+    .toContain(name)
+}
+
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => {
     throw e
@@ -61,7 +84,7 @@ test('work survives a reload', async ({ page }) => {
   await button(page, 'Schemi pronti').click()
   await button(page, "Nido d'ape").click()
   await page.getByLabel('Nome del progetto').fill('Sciarpa di Natale')
-  await page.waitForTimeout(700)
+  await waitUntilSaved(page, 'projects', 'Sciarpa di Natale')
   await page.reload()
   await expect(page.getByLabel('Nome del progetto')).toHaveValue('Sciarpa di Natale')
 })
@@ -223,6 +246,7 @@ test('an own motif is kept, and the repeat frame reaches the recipe', async ({ p
   await page.getByLabel('Nome della figura').fill('Mezzo micio')
   await button(page, 'Salva figura').click()
   await expect(button(page, 'Mezzo micio')).toHaveAttribute('aria-pressed', 'true')
+  await waitUntilSaved(page, 'motifs', 'Mezzo micio')
   await page.reload()
   await button(page, 'Figure').click()
   await button(page, 'Mezzo micio').click()

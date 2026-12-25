@@ -10,7 +10,9 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 - [ ] Impostare Pages su GitHub Actions
 - [x] Email nei commit: Gmail attuale
 - [x] Nome dell'app: Knitten
-- [ ] Primo push e controllo del sito pubblicato
+- [x] Primo push: controlli e build passano su GitHub
+- [ ] Controllo del sito pubblicato: https://benettifabio.github.io/Knitten/
+- [ ] Se un test torna a fallire a caso su GitHub, leggere le annotazioni: il 2026-12-25 è successo una volta, causa probabile ma non confermata (ricarica prima del salvataggio, corretta)
 - [ ] Prova su telefono reale: disegno con il dito, zoom a due dita, download, installazione
 - [ ] Far controllare schemi e nomi dei punti a chi lavora a maglia
 
