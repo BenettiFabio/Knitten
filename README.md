@@ -12,7 +12,7 @@ Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funz
 - Da una foto a uno schema jacquard, scegliendo maglie e colori: la foto resta sul dispositivo
 - Copia, incolla e specchia, anche tra progetti diversi; figure personali
 - Riquadro di ripetizione e avvisi sui fili lunghi del jacquard
-- 31 schemi pronti
+- 52 schemi pronti
 - Pensata per il telefono: un dito disegna, due dita spostano, schema a tutto schermo
 - Sei temi colore, chiari e scuri
 - Istruzioni scritte ferro per ferro, da copiare o stampare

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { chartWidth, createChart, isColorwork, MAX_SIZE, type Chart, type Construction } from '../core/chart'
 import { LIBRARY, type Pattern } from '../core/library'
+import { ROW_RATIO } from '../render/fabric'
 import type { SymbolStyle } from '../render/glyphs'
 import { paintFabric, renderSheet } from '../render/sheet'
 import { canvasToPdf, canvasToPng, fileName, saveFile } from '../storage/files'
@@ -21,7 +22,12 @@ interface Props {
   onClose(): void
 }
 
-function Swatch({ chart, color, size = isColorwork(chart) ? 7 : 12 }: { chart: Chart; color: string; size?: number }) {
+/** Small enough to show a whole repeat, as long as stitches can still be told apart. */
+const swatchSize = (chart: Chart) =>
+  Math.max(5, Math.min(isColorwork(chart) ? 7 : 12, 180 / chartWidth(chart), 116 / chart.rows.length / ROW_RATIO))
+
+function Swatch({ chart, color }: { chart: Chart; color: string }) {
+  const size = swatchSize(chart)
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const { ctx, ratio } = prepareCanvas(ref.current!, 180, 116)
@@ -50,7 +56,7 @@ export function LibraryDialog({ onClose }: Props) {
                   onClose()
                 }}
               >
-                <Swatch chart={p.chart} color={p.color ?? color} size={p.group === 'Jacquard' ? 7 : 12} />
+                <Swatch chart={p.chart} color={p.color ?? color} />
                 <span>{p.name}</span>
               </button>
             ))}

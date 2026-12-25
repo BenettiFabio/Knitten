@@ -131,6 +131,8 @@ Selezione editoriale di classici: nessuna fonte trovata li classifica per popola
 
 Jacquard inclusi dalla v0.2, disegnati per l'app: gattini, musetti e zampette, cuori, stella nordica, abeti, zigzag a tre colori. Dalla v0.3 anche cuori in fila e onde a due fili.
 
+Dalla v1.3 anche: coste spezzate e diagonali; zigzag, triangoli, cuori e zampette a rilievo; traliccio, ferro di cavallo, foglie, tralcio e coste traforati; onda grande, treccina, OXO e gufetti; jacquard con ranocchie, topolini, lumache, pesciolini, pied de poule e scacchi. Ricostruiti a memoria dalle strutture classiche: i test ne controllano conteggio e ripetizione, non la fedeltà a una fonte. Le foglie traforate sono una versione dell'app, da ferro di cavallo sfalsato.
+
 Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) usa due colori per ferro. I passaggi lunghi vanno fermati sul retro; per grandi zone di colore si usa l'intarsio. L'app segnala i passaggi oltre 5 maglie e i ferri con più di due fili, senza bloccare.
 
 I nomi delle grane sono ambigui: "moss" e "seed" indicano punti diversi o lo stesso punto a seconda della fonte.

@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: v1.3 altri schemi. Intanto la destinataria prova la v1.0.**
+**Adesso: far provare la v1.3 alla destinataria. L'uncinetto aspetta.**
 
 ## Da fare con Fabio
 
@@ -81,9 +81,10 @@ Dalle prime prove di Fabio sul telefono.
 - [x] Ritoccare il risultato con gli strumenti di sempre, o aggiungerlo allo schema aperto
 - [ ] Prova con foto vere, scattate con il telefono
 
-## v1.3 Altri schemi pronti
+## v1.3 Altri schemi pronti: fatta
 
-- [ ] Trine, rilievi, trecce e jacquard con le figure nuove
+- [x] 21 schemi nuovi: coste, rilievi, trine, trecce e jacquard con le figure nuove
+- [ ] Farli controllare a chi lavora a maglia, soprattutto le trine
 
 ## v2.0 Uncinetto (più avanti)
 

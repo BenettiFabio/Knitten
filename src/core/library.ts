@@ -145,6 +145,34 @@ const facesAndPaws = () => {
   return stamp(stamp(base, 'cat-face', 3, 1), 'paw', 6, 13)
 }
 
+/** A motif drawn in purl on a knit ground. */
+const purlMotif = (id: string, width: number, height: number, places: [row: number, col: number][]) => {
+  const drawn = places.reduce((c, [row, col]) => stamp(c, id, row, col), plainChart(width, height, ['#000000']))
+  return drawn.colors!.map((row) => row.map((v) => (v ? 'p' : 'k')))
+}
+
+const rotate = <T>(row: T[], by: number) => row.map((_, c) => row[(c - by + row.length) % row.length]!)
+
+/** Two holes open away from a double decrease and climb towards it, row after row. */
+const horseshoeRow = (step: number) => ['k', ...times(step, 'k'), 'yo', ...times(3 - step, 'k'), 's2kp2', ...times(3 - step, 'k'), 'yo', ...times(step, 'k')]
+
+/** Eight stitches between purl edges, with two bobbles for the eyes. */
+function owls() {
+  const side = (...ids: string[]) => ['p', 'p', ...ids, 'p', 'p']
+  const plain = side(...times(8, 'k'))
+  const cross = side('2/2 RC', '2/2 LC')
+  const eyes = side('k', 'k', 'bobble', 'k', 'k', 'bobble', 'k', 'k')
+  const ears = side('k', ...times(6, 'p'), 'k')
+  const gap = times(12, 'p')
+  return [gap, gap, plain, plain, cross, ...times(5, '').map(() => plain), cross, plain, eyes, plain, cross, plain, ears, ears]
+}
+
+/** A picture from text, top row first: "x" is the second yarn. */
+const picture = (color: string, art: string[]): Chart => ({
+  ...plainChart(art[0]!.length, art.length, [color]),
+  colors: art.map((row) => [...row].map((v) => (v === 'x' ? 1 : 0))).reverse(),
+})
+
 export const LIBRARY: Pattern[] = [
   pattern('stockinette', 'Maglia rasata', 'Base e coste', text('k', 'k')),
   pattern('reverse', 'Rasata rovescia', 'Base e coste', text('p', 'p')),
@@ -152,6 +180,8 @@ export const LIBRARY: Pattern[] = [
   pattern('rib-1', 'Coste 1/1', 'Base e coste', text('k p', 'k p')),
   pattern('rib-2', 'Coste 2/2', 'Base e coste', text('k k p p', 'k k p p')),
   pattern('rib-twisted', 'Coste ritorte 1/1', 'Base e coste', text('ktbl p', 'ktbl p')),
+  pattern('rib-broken', 'Coste spezzate', 'Base e coste', text('k p', 'k k')),
+  pattern('rib-diagonal', 'Coste diagonali', 'Base e coste', Array.from({ length: 16 }, (_, r) => rotate([...times(4, 'k'), ...times(4, 'p')], Math.floor(r / 2)))),
 
   pattern('seed', 'Grana di riso', 'Rilievo', text('k p', 'p k')),
   pattern('double-seed', 'Grana di riso doppia', 'Rilievo', text('k p', 'k p', 'p k', 'p k')),
@@ -160,6 +190,14 @@ export const LIBRARY: Pattern[] = [
     ...Array.from({ length: 4 }, () => [...times(4, 'p'), ...times(4, 'k')]),
   ]),
   pattern('relief-diamonds', 'Rombi a rilievo', 'Rilievo', reliefDiamonds()),
+  pattern('relief-zigzag', 'Zigzag a rilievo', 'Rilievo', Array.from({ length: 8 }, (_, r) =>
+    Array.from({ length: 8 }, (_, c) => ((r + Math.abs(c - 4)) % 8 < 4 ? 'p' : 'k')),
+  )),
+  pattern('relief-triangles', 'Triangoli', 'Rilievo', Array.from({ length: 16 }, (_, r) =>
+    rotate(Array.from({ length: 8 }, (_, c) => (c > Math.floor((r % 8) / 2) - 1 && c < 7 - Math.floor((r % 8) / 2) ? 'p' : 'k')), r < 8 ? 0 : 4),
+  )),
+  pattern('relief-hearts', 'Cuori a rilievo', 'Rilievo', purlMotif('heart', 18, 18, [[1, 1], [10, 10]])),
+  pattern('relief-paws', 'Zampette a rilievo', 'Rilievo', purlMotif('paw', 20, 20, [[1, 1], [11, 11]])),
 
   pattern('eyelets', 'Fori semplici', 'Trine', withPlainRows(text('k k yo k2tog', 'yo k2tog k k'))),
   pattern('zigzag', 'Zigzag traforato', 'Trine', laceZigzag()),
@@ -170,12 +208,24 @@ export const LIBRARY: Pattern[] = [
     [...times(3, 'k2tog'), ...Array.from({ length: 6 }, () => ['k', 'yo']).flat(), ...times(3, 'k2tog')],
     times(18, 'p'),
   ]),
+  pattern('lace-trellis', 'Traliccio traforato', 'Trine', withPlainRows(text('yo s2kp2 yo k', 'yo k yo s2kp2'))),
+  pattern('lace-horseshoe', 'Ferro di cavallo traforato', 'Trine', withPlainRows([0, 1, 2, 3].map(horseshoeRow))),
+  pattern('lace-leaves', 'Foglie traforate', 'Trine', withPlainRows([
+    ...[0, 1, 2, 3].map(horseshoeRow),
+    ...[0, 1, 2, 3].map((step) => rotate(horseshoeRow(step), 5)),
+  ])),
+  pattern('lace-vine', 'Tralcio (vine lace)', 'Trine', withPlainRows(text('k yo k k k2tog ssk k k yo', 'yo k yo k k k2tog ssk k k'))),
+  pattern('lace-rib', 'Coste traforate', 'Trine', text('p k yo ssk p', 'p k k k p', 'p k2tog yo k p', 'p k k k p')),
 
   pattern('cable-right', 'Treccia 2/2 a destra', 'Trecce', cablePanel(4, 4, [['2/2 RC']])),
   pattern('cable-left', 'Treccia 2/2 a sinistra', 'Trecce', cablePanel(4, 4, [['2/2 LC']])),
   pattern('cable-6-right', 'Treccia 3/3 a destra', 'Trecce', cablePanel(6, 8, [['3/3 RC']])),
   pattern('cable-6-left', 'Treccia 3/3 a sinistra', 'Trecce', cablePanel(6, 8, [['3/3 LC']])),
   pattern('cable-wave', 'Treccia a onda', 'Trecce', cablePanel(4, 4, [['2/2 RC'], ['2/2 LC']])),
+  pattern('cable-wave-6', 'Treccia a onda grande', 'Trecce', cablePanel(6, 8, [['3/3 RC'], ['3/3 LC']])),
+  pattern('cable-mini', 'Treccina', 'Trecce', text('p k k p', 'p k k p').map((row, r) => (r ? row : ['p', '1/1 RC', 'p']))),
+  pattern('cable-oxo', 'Treccia OXO', 'Trecce', cablePanel(8, 4, [['2/2 RC', '2/2 LC'], ['2/2 LC', '2/2 RC'], ['2/2 LC', '2/2 RC'], ['2/2 RC', '2/2 LC']])),
+  pattern('owls', 'Gufetti', 'Trecce', owls()),
   pattern('horseshoe', 'Ferro di cavallo', 'Trecce', cablePanel(8, 4, [['2/2 RC', '2/2 LC']])),
   pattern('honeycomb', "Nido d'ape", 'Trecce', cablePanel(8, 4, [['2/2 RC', '2/2 LC'], ['2/2 LC', '2/2 RC']])),
   pattern('braid', 'Treccia a tre corde', 'Trecce', [
@@ -188,6 +238,12 @@ export const LIBRARY: Pattern[] = [
 
   jacquard('cats', 'Gattini', '#e9dfcd', cats()),
   jacquard('faces', 'Musetti e zampette', '#d4708f', facesAndPaws()),
+  jacquard('frogs', 'Ranocchie', '#e9dfcd', stamp(stamp(bands(plainChart(30, 20, ['#4f7d4a', '#23707a']), { 0: 2, 1: 2 }), 'frog-sitting', 3, 1), 'frog-face', 4, 15)),
+  jacquard('mice', 'Topolini', '#d9a02c', stamp(stamp(plainChart(20, 26, ['#5a5660']), 'mouse', 2, 1), 'mouse', 15, 1, 1, true)),
+  jacquard('snails', 'Lumache', '#7d9a78', stamp(bands(plainChart(18, 16, ['#e9dfcd']), { 0: 1, 15: 1 }), 'snail', 2, 1)),
+  jacquard('fishes', 'Pesciolini', '#23707a', stamp(stamp(plainChart(14, 20, ['#f7f4ef']), 'fish', 2, 1), 'fish', 12, 1, 1, true)),
+  jacquard('houndstooth', 'Pied de poule', '#f7f4ef', picture('#2b282d', ['x...', 'xxx.', '.xxx', '.x..'])),
+  jacquard('checks', 'Scacchi', '#b8233f', picture('#f7f4ef', ['xxx...', 'xxx...', 'xxx...', '...xxx', '...xxx', '...xxx'])),
   jacquard('hearts', 'Cuori', '#f7f4ef', stamp(stamp(plainChart(16, 16, ['#b8233f']), 'heart', 1, 0), 'heart', 9, 8)),
   jacquard('heart-band', 'Cuori in fila', '#f7f4ef', heartBand()),
   jacquard('waves', 'Onde a due fili', '#23707a', waves()),
