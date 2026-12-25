@@ -10,6 +10,7 @@ import { fileName, saveFile } from '../storage/files'
 import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
+import { PhotoDialog } from './PhotoDialog'
 import { SelectionPanel } from './SelectionPanel'
 import { activeMotif, activeYarn, FABRIC_STITCHES, useStore, type Tool } from './store'
 
@@ -93,6 +94,7 @@ function Yarns() {
 
 function Motifs() {
   const { motifId, pickMotif, mirrored, toggleMirrored, tool, ownMotifs, removeMotif } = useStore()
+  const [photo, setPhoto] = useState(false)
   const own = ownMotifs.find((m) => m.id === motifId)
   // The same file as a full copy, holding just this motif: any device opens it from Progetti.
   const share = (m: Motif) => saveFile(fileName(m.name, 'knit.json'), new Blob([toBackup([], [m])], { type: 'application/json' }))
@@ -114,6 +116,11 @@ function Motifs() {
           </button>
         </>
       )}
+      <button className="stitch yarn-choice" onClick={() => setPhoto(true)}>
+        <Icon name="photo" />
+        <span>Da una foto</span>
+      </button>
+      {photo && <PhotoDialog onClose={() => setPhoto(false)} />}
       {[...ownMotifs, ...MOTIFS].map((m) => (
         <button key={m.id} className="stitch" aria-pressed={motifId === m.id && tool === 'draw'} onClick={() => pickMotif(m.id)}>
           <MotifPreview motif={m} mirrored={mirrored} />

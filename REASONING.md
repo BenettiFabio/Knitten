@@ -161,3 +161,9 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Sostituisce** D20 per le figure a più colori. Con un solo filo la figura resta una sagoma, colorata con il filo scelto; con più fili porta i suoi colori, riusando quelli già nello schema. Se i 12 fili sono finiti usa il più simile.
 **Scambio:** una figura si scarica nello stesso formato di Esporta tutto, senza progetti: un solo tipo di file da aprire.
+
+## D31. Da foto a schema, tutto sul dispositivo (2026-12-26)
+
+**Scelta:** la foto non viene caricata da nessuna parte. I colori si raggruppano per somiglianza percepita (OKLab, k-means con partenza fissa: stessa foto, stessi fili); ogni maglia prende il colore più presente nella sua area, poi si tolgono le maglie isolate.
+**Proporzioni:** dal campione del progetto se c'è, altrimenti da quelle del tessuto disegnato.
+**Aggiunta a uno schema:** passa dal normale incolla. Il colore più presente diventa il filo di base dello schema aperto.

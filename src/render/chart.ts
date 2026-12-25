@@ -72,6 +72,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
   lines(() => true, theme.grid, 1)
   lines((i) => i % 10 === 0, theme.gridStrong, 1.5)
   // Symbols go over the grid, so a cable is not cut by the cell lines.
+  // From far away a picture reads better without the grid.
+  const gap = cell < 9 ? 0 : 0.5
   chart.rows.forEach((row, r) => {
     const top = rowTop(r)
     if (!visible(top)) return
@@ -83,9 +85,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
         for (let c = col; c < col + stitch.width; c++) {
           ctx.fillStyle = yarn(c)
           // Leaves the grid visible around each stitch, not inside wide ones.
-          const start = c === col ? 0.5 : 0
-          const end = c === col + stitch.width - 1 ? 0.5 : 0
-          ctx.fillRect(left + (c - col) * cell + start, top + 0.5, cell - start - end, cell - 1)
+          const start = c === col ? gap : 0
+          const end = c === col + stitch.width - 1 ? gap : 0
+          ctx.fillRect(left + (c - col) * cell + start, top + gap, cell - start - end, cell - gap * 2)
         }
       } else if (stitch.width > 1) {
         ctx.fillStyle = theme.paper

@@ -11,7 +11,9 @@ import { Dialog } from '../ui/Dialog'
 import { applyAppearance, MOODS, readAppearance, type Appearance } from '../ui/appearance'
 import { prepareCanvas } from '../ui/useSize'
 import { instructionLines } from './InstructionsDialog'
+import { Choice } from './Choice'
 import { GaugeSection } from './GaugeSection'
+import { PhotoDialog } from './PhotoDialog'
 import { Stepper } from './Stepper'
 import { patternAsChart, saveNow, useStore } from './store'
 
@@ -65,6 +67,7 @@ export function ProjectsDialog({ onClose }: Props) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [photo, setPhoto] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
   const refresh = () =>
@@ -112,6 +115,7 @@ export function ProjectsDialog({ onClose }: Props) {
     }
   }
 
+  if (photo) return <PhotoDialog onClose={onClose} />
   return (
     <Dialog title="Progetti" onClose={onClose}>
       <div className="actions">
@@ -123,6 +127,9 @@ export function ProjectsDialog({ onClose }: Props) {
           }}
         >
           Nuovo schema
+        </button>
+        <button className="secondary" onClick={() => setPhoto(true)}>
+          Da una foto
         </button>
         <button className="secondary" onClick={() => file.current!.click()}>
           Apri un file
@@ -254,20 +261,6 @@ export function ExportDialog({ onClose }: Props) {
         </div>
       </div>
     </Dialog>
-  )
-}
-
-function Choice<T extends string>({ legend, value, options, onChange }: { legend: string; value: T; options: [T, string][]; onChange(v: T): void }) {
-  return (
-    <fieldset>
-      <legend>{legend}</legend>
-      {options.map(([id, label]) => (
-        <label key={id}>
-          <input type="radio" name={legend} checked={value === id} onChange={() => onChange(id)} />
-          {label}
-        </label>
-      ))}
-    </fieldset>
   )
 }
 

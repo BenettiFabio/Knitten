@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: v1.2 da foto a schema, poi v1.3 altri schemi. Intanto la destinataria prova la v1.0.**
+**Adesso: v1.3 altri schemi. Intanto la destinataria prova la v1.0.**
 
 ## Da fare con Fabio
 
@@ -74,11 +74,12 @@ Dalle prime prove di Fabio sul telefono.
 - [x] Figure personali a più colori
 - [x] Scaricare una figura e aprirla su un altro dispositivo
 
-## v1.2 Da foto a schema
+## v1.2 Da foto a schema: fatta
 
-- [ ] Caricare una foto, ritagliarla, scegliere maglie e colori
-- [ ] Proporzioni giuste secondo il campione
-- [ ] Ritoccare il risultato con gli strumenti di sempre
+- [x] Caricare una foto, inquadrarla, scegliere maglie e colori
+- [x] Proporzioni giuste secondo il campione
+- [x] Ritoccare il risultato con gli strumenti di sempre, o aggiungerlo allo schema aperto
+- [ ] Prova con foto vere, scattate con il telefono
 
 ## v1.3 Altri schemi pronti
 

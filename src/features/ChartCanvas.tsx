@@ -21,7 +21,7 @@ interface View {
 }
 
 const LABELS = { x: 36, top: 12, bottom: 28 }
-const MIN_CELL = 6
+const MIN_CELL = 3
 const MAX_CELL = 72
 /** How far a finger must travel, in pixels, before it draws: leaves time for a second finger to land. */
 const TOUCH_SLOP = 8
@@ -35,7 +35,7 @@ function fitView(chart: Chart, width: number, height: number, ratio: number): Vi
   const roomW = width - LABELS.x * 2
   const roomH = height - LABELS.top - LABELS.bottom
   // Pictures must be seen whole; symbols must stay readable.
-  const cell = clamp(Math.min(roomW / w, roomH / h / ratio), isColorwork(chart) ? 8 : 18, 44)
+  const cell = clamp(Math.min(roomW / w, roomH / h / ratio), isColorwork(chart) ? MIN_CELL : 18, 44)
   // When it does not all fit, start from row 1, stitch 1.
   const x = cell * w > roomW ? width - LABELS.x - cell * w : (width - cell * w) / 2
   const tall = cell * h * ratio

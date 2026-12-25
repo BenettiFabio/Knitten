@@ -523,3 +523,75 @@ test('a motif with its own colours travels to another device', async ({ page, br
   expect(new Set(data.colors.flat()).size).toBe(3)
   await other.context().close()
 })
+
+/** A shaded picture made in the browser: a ginger cat on a green lawn under a pale sky. */
+async function catPhoto(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 900
+    c.height = 700
+    const x = c.getContext('2d')!
+    const shade = (from: string, to: string, y0: number, y1: number) => {
+      const g = x.createLinearGradient(0, y0, 300, y1)
+      g.addColorStop(0, from)
+      g.addColorStop(1, to)
+      return g
+    }
+    x.fillStyle = shade('#cfe6f5', '#e8f3fa', 0, 450)
+    x.fillRect(0, 0, 900, 700)
+    x.fillStyle = shade('#5f8f4e', '#3f6e3a', 450, 700)
+    x.fillRect(0, 470, 900, 230)
+    x.fillStyle = shade('#e59a4c', '#b9642a', 150, 600)
+    x.beginPath()
+    x.ellipse(450, 480, 170, 150, 0, 0, 7)
+    x.ellipse(450, 270, 120, 105, 0, 0, 7)
+    x.fill()
+    x.beginPath()
+    x.moveTo(340, 240)
+    x.lineTo(350, 100)
+    x.lineTo(430, 180)
+    x.lineTo(470, 180)
+    x.lineTo(550, 100)
+    x.lineTo(560, 240)
+    x.fill()
+    x.fillStyle = '#231a18'
+    for (const px of [405, 495]) {
+      x.beginPath()
+      x.ellipse(px, 260, 18, 24, 0, 0, 7)
+      x.fill()
+    }
+    return c.toDataURL('image/png').split(',')[1]!
+  })
+  return { name: 'Micio rosso.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') }
+}
+
+test('a photo becomes a chart, or joins the open one', async ({ page }) => {
+  await button(page, 'Progetti').click()
+  await button(page, 'Da una foto').click()
+  await page.getByLabel('Foto', { exact: true }).setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('ciao') })
+  await expect(page.getByRole('alert')).toContainText('Non riesco ad aprire')
+  await page.getByLabel('Foto', { exact: true }).setInputFiles(await catPhoto(page))
+  await expect(page.getByRole('dialog')).toContainText('50 maglie × 50 ferri')
+  expect(await page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+  await button(page, 'Crea un nuovo schema').click()
+  await expect(page.getByLabel('Nome del progetto')).toHaveValue('Micio rosso')
+  const { data } = await recipe(page)
+  expect([data.rows.length, data.rows[0].length, data.accents.length]).toEqual([50, 50, 3])
+  // Sky on top, lawn at the bottom, cat in the middle.
+  expect(new Set([data.colors[49][0], data.colors[0][0], data.colors[20][25]]).size).toBe(3)
+
+  await newChart(page)
+  await button(page, 'Figure').click()
+  await button(page, 'Da una foto').click()
+  await page.getByLabel('Foto', { exact: true }).setInputFiles(await catPhoto(page))
+  await page.getByLabel('Maglie', { exact: true }).fill('12')
+  await page.getByLabel('Maglie', { exact: true }).press('Enter')
+  await expect(page.getByRole('dialog')).toContainText('12 maglie')
+  await button(page, 'Aggiungi a quello aperto').click()
+  await grid(page).click()
+  const joined = (await recipe(page)).data
+  expect(joined.rows).toHaveLength(20)
+  expect(new Set(joined.colors.flat()).size).toBeGreaterThan(2)
+  await button(page, 'Annulla').click()
+  await expect(button(page, 'Ripristina')).toBeEnabled()
+})
