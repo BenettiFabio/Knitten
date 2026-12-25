@@ -5,7 +5,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   forbidOnly: !!process.env.CI,
-  reporter: 'list',
+  // On GitHub, failures also show up as annotations on the run.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost:4179',
     locale: 'it-IT',
