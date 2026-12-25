@@ -121,6 +121,41 @@ test('image and PDF downloads are real files', async ({ page }) => {
   }
 })
 
+test('downloads work when the site is out of reach or was just updated', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'it-IT', serviceWorkers: 'block' })
+  const page = await context.newPage()
+  await page.goto('http://localhost:4179/')
+  await expect(page.locator('[data-ready=true]')).toBeVisible()
+  await context.route('**/*', (route) => route.abort())
+  await button(page, 'Scarica').click()
+  for (const what of ['immagine', 'PDF']) {
+    const download = page.waitForEvent('download')
+    await button(page, `Scarica ${what}`).click()
+    expect((await readFile(await (await download).path())).length).toBeGreaterThan(20_000)
+  }
+  await context.close()
+})
+
+test('a phone short of memory still gets a smaller image', async ({ page }) => {
+  await page.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (done, ...rest) {
+      if (this.width * this.height > 2.6e6) done(null)
+      else real.call(this, done, ...rest)
+    }
+  })
+  await button(page, 'Imposta').click()
+  for (const side of ['Maglie', 'Ferri']) {
+    await page.getByLabel(side, { exact: true }).fill('120')
+    await page.getByLabel(side, { exact: true }).press('Enter')
+  }
+  await button(page, 'Chiudi').click()
+  await button(page, 'Scarica').click()
+  const download = page.waitForEvent('download')
+  await button(page, 'Scarica immagine').click()
+  expect((await download).suggestedFilename()).toMatch(/png$/)
+})
+
 test('nothing is wider than the screen', async ({ page }) => {
   for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Scarica']) {
     if (name) await button(page, name).click()

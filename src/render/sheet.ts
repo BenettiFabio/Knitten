@@ -12,9 +12,13 @@ export const usedStitches = (chart: Chart) => {
   return STITCHES.filter((s) => used.has(s.id))
 }
 
+/** Phones refuse larger canvases, or run out of memory while saving them. */
+export const SHEET_PIXELS = 10e6
+
 /** The downloadable page: fabric on top, chart below, then the legend. */
-export async function renderSheet(name: string, chart: Chart, color: string, style: SymbolStyle): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts.load(`600 40px ${TITLE_FONT}`), document.fonts.load(`700 20px ${FONT}`)])
+export async function renderSheet(name: string, chart: Chart, color: string, style: SymbolStyle, maxPixels = SHEET_PIXELS): Promise<HTMLCanvasElement> {
+  // Without its fonts the sheet is plainer, but still good.
+  await Promise.allSettled([document.fonts.load(`600 40px ${TITLE_FONT}`), document.fonts.load(`700 20px ${FONT}`)])
   const cols = chartWidth(chart)
   const rows = chart.rows.length
   const cell = Math.max(24, Math.min(56, 1300 / cols, 3200 / rows))
@@ -45,11 +49,13 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   const height = noteY + (chart.repeat ? 50 : 0)
 
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(width)
-  canvas.height = Math.round(height)
+  const scale = Math.min(1, Math.sqrt(maxPixels / (width * height)))
+  canvas.width = Math.floor(width * scale)
+  canvas.height = Math.floor(height * scale)
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.scale(scale, scale)
 
   ctx.fillStyle = PRINT_THEME.ink
   ctx.textBaseline = 'middle'
@@ -130,4 +136,6 @@ export function paintFabric(ctx: CanvasRenderingContext2D, chart: Chart, color: 
     }
   }
   ctx.restore()
+  // Gives the memory back now, instead of when the browser gets to it.
+  tile.width = tile.height = 0
 }

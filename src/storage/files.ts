@@ -1,3 +1,6 @@
+// Part of the main file on purpose: loaded on demand, it was missing when an update came out while the app was open.
+import { jsPDF } from 'jspdf'
+
 interface ClaudeHost {
   use(name: 'downloads'): Promise<{ save(file: { filename: string; data: Blob }): Promise<unknown> } | null>
 }
@@ -26,7 +29,7 @@ export async function saveFile(filename: string, data: Blob) {
   a.href = url
   a.download = filename
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export const canvasToPng = (canvas: HTMLCanvasElement) =>
@@ -40,15 +43,17 @@ export interface TextLine {
 }
 
 /** The sheet on one A4 page, then the text on as many as it takes. */
-export async function canvasToPdf(canvas: HTMLCanvasElement, lines: TextLine[] = []): Promise<Blob> {
-  const { jsPDF } = await import('jspdf')
+export function canvasToPdf(canvas: HTMLCanvasElement, lines: TextLine[] = []): Blob {
   const pdf = new jsPDF({ format: 'a4', unit: 'mm', orientation: canvas.width > canvas.height ? 'landscape' : 'portrait' })
   const margin = 8
   const pageW = pdf.internal.pageSize.getWidth() - margin * 2
   const pageH = pdf.internal.pageSize.getHeight() - margin * 2
   const scale = Math.min(pageW / canvas.width, pageH / canvas.height)
   const w = canvas.width * scale
-  pdf.addImage(canvas, 'PNG', margin + (pageW - w) / 2, margin, w, canvas.height * scale, undefined, 'FAST')
+  // JPEG goes in as it is. A PNG would be unpacked first, which takes many times its size in memory.
+  const image = canvas.toDataURL('image/jpeg', 0.93)
+  if (!image.startsWith('data:image/jpeg')) throw new Error('PDF image failed')
+  pdf.addImage(image, 'JPEG', margin + (pageW - w) / 2, margin, w, canvas.height * scale, undefined, 'FAST')
   if (lines.length) {
     const [side, bottom] = [18, 279]
     pdf.addPage('a4', 'portrait')

@@ -3,7 +3,7 @@ import { chartWidth, createChart, isColorwork, MAX_SIZE, type Chart, type Constr
 import { LIBRARY, type Pattern } from '../core/library'
 import { ROW_RATIO } from '../render/fabric'
 import type { SymbolStyle } from '../render/glyphs'
-import { paintFabric, renderSheet } from '../render/sheet'
+import { paintFabric, renderSheet, SHEET_PIXELS } from '../render/sheet'
 import { canvasToPdf, canvasToPng, fileName, saveFile } from '../storage/files'
 import { listProjects } from '../storage/projects'
 import { isBackup, readBackup, toBackup } from '../storage/backup'
@@ -213,15 +213,18 @@ export function ExportDialog({ onClose }: Props) {
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
   const preview = useRef<HTMLDivElement>(null)
+  // One sheet for the preview and for the files: two would be too much for some phones.
+  const drawn = useRef<Promise<HTMLCanvasElement>>(null)
 
   useEffect(() => {
     let current = true
-    void renderSheet(project.name, project.chart, project.color, style).then((sheet) => {
+    drawn.current = renderSheet(project.name, project.chart, project.color, style)
+    drawn.current.then((sheet) => {
       if (!current) return
       sheet.setAttribute('role', 'img')
       sheet.setAttribute('aria-label', 'Anteprima del foglio con tessuto, schema e legenda')
       preview.current?.replaceChildren(sheet)
-    })
+    }, () => current && setMessage('Non riesco a mostrare l’anteprima. Puoi comunque provare a scaricare.'))
     return () => {
       current = false
     }
@@ -233,23 +236,30 @@ export function ExportDialog({ onClose }: Props) {
     try {
       await saveFile(fileName(project.name, extension), await make())
       setMessage(`${label}: file pronto.`)
-    } catch {
-      setMessage(`${label}: il file non è stato salvato. Riprova.`)
+    } catch (e) {
+      setMessage(`${label}: il file non è stato salvato. Chiudi l’app, riaprila e riprova. Dettaglio: ${e instanceof Error ? e.message : String(e)}`)
     }
     setBusy('')
   }
-  const sheet = () => renderSheet(project.name, project.chart, project.color, style)
+  const fromSheet = async (make: (sheet: HTMLCanvasElement) => Blob | Promise<Blob>) => {
+    try {
+      return await make(await drawn.current!)
+    } catch {
+      // Most likely out of memory: a smaller sheet is better than none.
+      return make(await renderSheet(project.name, project.chart, project.color, style, SHEET_PIXELS / 4))
+    }
+  }
 
   return (
     <Dialog title="Scarica" onClose={onClose}>
       <div className="export">
         <div className="sheet-preview" ref={preview} />
         <div className="export-options">
-          <button className="primary" disabled={!!busy} onClick={() => run('Immagine', 'png', async () => canvasToPng(await sheet()))}>
+          <button className="primary" disabled={!!busy} onClick={() => run('Immagine', 'png', () => fromSheet(canvasToPng))}>
             Scarica immagine
           </button>
           <p>Tessuto, schema e legenda in un PNG. Comoda da tenere sul telefono.</p>
-          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', async () => canvasToPdf(await sheet(), instructionLines(project)))}>
+          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', () => fromSheet((s) => canvasToPdf(s, instructionLines(project))))}>
             Scarica PDF
           </button>
           <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte ferro per ferro.</p>
