@@ -348,3 +348,70 @@ test('the wide view gives room to draw and brings everything back', async ({ pag
   await expect(page.getByLabel('Tessuto', { exact: true })).toBeVisible()
   expect((await recipe(page)).data.colors.flat().filter((c: number) => c > 0)).toHaveLength(1)
 })
+
+test('drawing on the fabric writes the chart', async ({ page }) => {
+  await newChart(page)
+  await button(page, 'Disegna sul tessuto').click()
+  await button(page, 'Foro').click()
+  const box = (await grid(page).boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const rows = async () => (await recipe(page)).data.rows as string[][]
+  const count = (all: string[][], id: string) => all.flat().filter((s) => s === id).length
+
+  // A hole brings its decrease along, and closes with it.
+  await page.mouse.click(x, y)
+  const open = await rows()
+  expect([count(open, 'yo'), count(open, 'k2tog')]).toEqual([1, 1])
+  await expect(status(page)).toContainText('Tutti i ferri tornano')
+  await page.mouse.click(x, y)
+  expect(count(await rows(), 'k')).toBe(open.flat().length)
+
+  // A strand follows the drag; the count stays right.
+  await button(page, 'Corda').click()
+  await page.mouse.move(x - 30, y + 45)
+  await page.mouse.down()
+  await page.mouse.move(x + 20, y - 45, { steps: 12 })
+  await page.mouse.up()
+  const rope = (await rows()).flat()
+  expect(rope.some((s) => /^2\/[12] RPC$/.test(s))).toBe(true)
+  await expect(status(page)).toContainText('Tutti i ferri tornano')
+  await button(page, 'Annulla').click()
+  expect((await rows()).flat()).not.toContain('p')
+
+  // What cannot be knitted is explained and left alone.
+  await page.mouse.click(x, y)
+  await expect(status(page)).toContainText('Trascina in su o in giù')
+
+  // With the keyboard: Enter where it starts, Enter where it ends.
+  await button(page, 'Treccia a sinistra').click()
+  await grid(page).focus()
+  for (let i = 0; i < 40; i++) await page.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight')
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  expect(count(await rows(), '2/2 LC')).toBeGreaterThanOrEqual(2)
+
+  await button(page, 'Torna allo schema').click()
+  await expect(button(page, 'Trecce')).toBeVisible()
+})
+
+test('a finger draws a strand on the fabric, two fingers still only move', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone')
+  await newChart(page)
+  await button(page, 'Disegna sul tessuto').click()
+  await button(page, 'Corda').click()
+  await button(page, 'Schema a tutto schermo').click()
+  const { send, x, y } = await touch(page)
+  await send('touchStart', [x - 40, y + 60])
+  for (let i = 1; i <= 5; i++) await send('touchMove', [x - 40, y + 60 - i * 10])
+  await send('touchStart', [x - 40, y + 10], [x + 40, y])
+  await send('touchEnd')
+  await expect(button(page, 'Annulla')).toBeDisabled()
+  await send('touchStart', [x, y + 60])
+  for (let i = 1; i <= 12; i++) await send('touchMove', [x, y + 60 - i * 10])
+  await send('touchEnd')
+  await button(page, 'Mostra menu e tessuto').click()
+  const { data } = await recipe(page)
+  expect(data.rows.filter((r: string[]) => r.join(' ').includes('p k k p')).length).toBeGreaterThan(4)
+})

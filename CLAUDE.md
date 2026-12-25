@@ -14,7 +14,7 @@ Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING
 
 ## Stato
 
-Editor a simboli e jacquard funzionante (v0.3.1). Le attività aperte sono in `LISTS.md`.
+Editor a simboli, jacquard e disegno sul tessuto funzionanti (v0.4). Le attività aperte sono in `LISTS.md`.
 
 | Comando | Cosa fa |
 | --- | --- |

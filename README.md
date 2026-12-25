@@ -6,6 +6,7 @@ Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funz
 
 - Griglia con diritto, rovescio, gettati, diminuzioni, aumenti e trecce
 - Tessuto disegnato in tempo reale
+- Disegno direttamente sul tessuto: fori, corde e trecce diventano simboli dello schema
 - Controllo delle maglie ferro per ferro
 - Jacquard fino a 12 fili, con figure da timbrare (gatti, cuori, stelle)
 - Copia, incolla e specchia, anche tra progetti diversi; figure personali

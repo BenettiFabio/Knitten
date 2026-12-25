@@ -1,5 +1,5 @@
 import type { Chart } from '../core/chart'
-import { fabricLoops, type Loop } from '../core/topology'
+import { fabricLoops, type Fabric, type Loop } from '../core/topology'
 import { mix } from './color'
 
 type Ctx = CanvasRenderingContext2D
@@ -14,9 +14,12 @@ interface Yarn {
   dark: string
   ground: string
   hole: string
+  /** Highlights and ply, not worth drawing on tiny stitches. */
+  detail: boolean
 }
 
-const yarnFrom = (hex: string): Yarn => ({
+const yarnFrom = (hex: string, detail = true): Yarn => ({
+  detail,
   base: hex,
   light: mix(hex, '#ffffff', 0.32),
   shade: mix(hex, '#1c0716', 0.24),
@@ -39,6 +42,7 @@ function strand(ctx: Ctx, y: Yarn, w: number, thickness: number, points: number[
   ctx.lineCap = 'round'
   line(thickness + w * 0.07, y.dark)
   line(thickness, dim ? y.shade : y.base)
+  if (!y.detail) return
   line(thickness * 0.34, dim ? y.base : y.light, -thickness * 0.14, -thickness * 0.12)
   if (w < 14) return
   ctx.lineCap = 'butt'
@@ -139,14 +143,22 @@ function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[
   }
 }
 
+interface TileOptions {
+  /** Loops already worked out for this chart. */
+  fabric?: Fabric
+  detail?: boolean
+  /** The part on screen, relative to the tile. The rest is skipped. */
+  visible?: { left: number; top: number; right: number; bottom: number }
+}
+
 /**
  * Draws one repeat whose edges match when placed side by side.
  * Neighbouring repeats are drawn too and clipped by the canvas.
  */
-export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string) {
-  const { rows, width } = fabricLoops(chart)
-  const main = yarnFrom(color)
-  const yarns = [main, ...(chart.accents ?? []).map(yarnFrom)]
+export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string, { fabric = fabricLoops(chart), detail = true, visible }: TileOptions = {}) {
+  const { rows, width } = fabric
+  const main = yarnFrom(color, detail)
+  const yarns = [main, ...(chart.accents ?? []).map((hex) => yarnFrom(hex, detail))]
   const h = w * ROW_RATIO
   const H = rows.length
   const tileW = width * w
@@ -164,12 +176,13 @@ export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string)
     const row = rows[index]!
     const below = rows[(index - 1 + H) % H]!
     const bottom = (H - r) * h
+    if (visible && (bottom + h < visible.top || bottom - h * 2 > visible.bottom)) continue
     // Holes go under the yarn, crossing strands over it.
     const order = [...row].sort((a, b) => rank(a) - rank(b))
     for (const l of order) {
       for (const dx of [-tileW, 0, tileW]) {
         const xs = [l.x, ...l.parents.map((p) => below[p]!.x)].map((v) => v * w + dx)
-        if (Math.max(...xs) < -w * 1.5 || Math.min(...xs) > tileW + w * 1.5) continue
+        if (Math.max(...xs) < Math.max(0, visible?.left ?? 0) - w * 1.5 || Math.min(...xs) > Math.min(tileW, visible?.right ?? tileW) + w * 1.5) continue
         drawLoop(ctx, yarns[l.color] ?? main, w, h, l, below, dx, bottom)
       }
     }

@@ -123,3 +123,17 @@ Una diminuzione a destra diventa a sinistra, un incrocio cambia verso. Per avere
 ## D23. Vista a tutto schermo (2026-12-25)
 
 **Scelta:** un tasto nasconde testata e tessuto. Sotto i 900 px anche i punti si chiudono in un cassetto, che si richiude dopo la scelta. Annulla e ripristina restano a portata. Non viene ricordata alla riapertura, per non nascondere i menu a chi torna.
+
+## D24. Il tessuto si disegna nel riquadro grande (2026-12-25)
+
+**Scelta:** un pulsante alterna schema e tessuto nello stesso riquadro; zoom, gesti, colori, figure e selezione sono gli stessi. L'anteprima ripetuta resta a parte.
+**Perché:** un solo editor da imparare e da mantenere.
+
+## D25. Come i gesti diventano punti (2026-12-25)
+
+**Regola:** nessun gesto cambia il conteggio delle maglie. Un test lo prova su tutti gli schemi pronti.
+- **Foro:** gettato e diminuzione accanto. Due fori vicini condividono un'accavallata doppia. In piano va sul ferro di andata, anche se si tocca quello di ritorno. Chiuderlo toglie anche la diminuzione.
+- **Corda:** 2 maglie a diritto con un rovescio ai lati, altrimenti sul diritto non si vedrebbe. Si sposta al massimo di 2 maglie ogni 2 ferri.
+- **Treccia:** 4 maglie, incrocio 2/2 ogni 4 ferri.
+
+**Precisa D5:** dove un gesto non è lavorabile restano invariate solo le celle in conflitto, segnate in rosso con il motivo; il resto viene disegnato.

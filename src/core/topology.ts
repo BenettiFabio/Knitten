@@ -5,6 +5,8 @@ import type { Stitch } from './stitches'
 export interface Loop {
   /** Horizontal centre, in cells from the left edge. */
   x: number
+  /** Chart cell it comes from, to edit the chart by pointing at the fabric. */
+  col: number
   /** Loop indexes in the row below, drawn in order: the last one is on top. Empty for yarn overs. */
   parents: number[]
   stitch: Stitch
@@ -24,6 +26,7 @@ function loopsOf(s: Stitch, col: number, from: number, yarn: (col: number) => nu
   const at = (i: number) => col + ((i + 0.5) * s.width) / s.produces
   const loop = (i: number, parents: number[], over: Partial<Loop> = {}): Loop => ({
     x: at(i),
+    col: Math.floor(at(i)),
     parents,
     stitch: s,
     purl: !!s.purl,

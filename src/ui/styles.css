@@ -99,7 +99,9 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .chart-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .chart-box canvas.tool-move { cursor: grab; }
 .chart-box canvas:focus-visible { outline-offset: -3px; }
-.touch-hint { display: none; position: absolute; top: 8px; left: 50%; translate: -50%; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); min-height: 44px; padding: 6px 12px 6px 16px; border-radius: 22px; background: var(--berry); color: var(--on-berry); text-align: left; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.surface { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 22px; background: var(--raised); color: var(--ink); font-size: 14px; font-weight: 700; box-shadow: 0 0 0 1.5px var(--grid-strong); }
+.touch-hint { display: none; position: absolute; bottom: 8px; left: 50%; translate: -50%; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); min-height: 44px; padding: 0 2px 0 16px; border-radius: 22px; pointer-events: none; background: var(--berry); color: var(--on-berry); text-align: left; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.touch-hint button { pointer-events: auto; }
 @media (any-pointer: coarse) { .touch-hint { display: flex; } }
 .widen { background: var(--accent); color: var(--on-accent); }
 .zoom { display: flex; flex: none; color: var(--ink); }
@@ -109,6 +111,7 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .palette { display: flex; flex-direction: column; background: var(--raised); padding-bottom: 6px; }
 .tools { display: grid; grid-template-columns: repeat(5, 1fr); }
 .categories { display: grid; grid-template-columns: repeat(6, auto); }
+.categories.few { grid-template-columns: repeat(3, 1fr); }
 .tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 4px 0; font-size: 13px; font-weight: 700; }
 .tools button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 .tools .drawer-toggle { display: none; }
@@ -188,6 +191,8 @@ fieldset input { width: 20px; height: 20px; accent-color: var(--accent); }
 }
 
 @media (max-width: 899px) {
+  .surface { text-transform: capitalize; }
+  .surface .long { display: none; }
   [data-wide='true'] .palette { padding-bottom: 0; }
   [data-wide='true'] .palette[data-drawer='false'] > :not(.tools) { display: none; }
   [data-wide='true'] .tools { grid-template-columns: repeat(6, 1fr); }
@@ -196,8 +201,10 @@ fieldset input { width: 20px; height: 20px; accent-color: var(--accent); }
   [data-wide='true'] .tools .drawer-toggle[aria-expanded='true'] { box-shadow: inset 0 3px var(--accent); }
   /* The buttons take the whole bar; only problems are worth a line of their own. */
   [data-wide='true'] .status { flex-wrap: wrap; padding-left: 4px; }
-  [data-wide='true'] .status p { width: 100%; padding: 6px 12px 0; }
-  [data-wide='true'] .status:not(.has-issues) p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-wide='true'] .chart-pane { position: relative; }
+  /* Laid over the chart: if it pushed it, cells would move under the finger. */
+  [data-wide='true'] .status p { position: absolute; inset: auto 0 48px; padding: 8px 16px; background: inherit; pointer-events: none; }
+  [data-wide='true'] .status:not(.has-issues) p { inset: auto; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   [data-wide='true'] .zoom { width: 100%; justify-content: space-between; }
 }
 

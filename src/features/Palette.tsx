@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLOR_LIMIT } from '../core/chart'
 import { MOTIFS, type Motif } from '../core/motifs'
+import type { Shape } from '../core/shapes'
 import { STITCHES, stitch, type Category, type Stitch } from '../core/stitches'
 import { FONT } from '../render/chart'
 import { drawGlyph } from '../render/glyphs'
@@ -8,7 +9,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
 import { SelectionPanel } from './SelectionPanel'
-import { activeMotif, activeYarn, useStore, type Tool } from './store'
+import { activeMotif, activeYarn, FABRIC_STITCHES, useStore, type Tool } from './store'
 
 const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
   { id: 'draw', label: 'Disegna', icon: 'draw' },
@@ -23,6 +24,13 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'lace', label: 'Trina' },
   { id: 'cable', label: 'Trecce' },
   { id: 'shape', label: 'Altri' },
+]
+
+const SHAPES: { id: Shape; label: string; hint: string }[] = [
+  { id: 'hole', label: 'Foro', hint: 'Tocca per aprire un foro, toccalo di nuovo per chiuderlo. Trascina per farne una fila.' },
+  { id: 'rope', label: 'Corda', hint: 'Trascina in su o in giù: la corda segue il dito, con gli incroci già calcolati.' },
+  { id: 'braid-right', label: 'Treccia a destra', hint: 'Trascina in verticale, lunga quanto vuoi la treccia.' },
+  { id: 'braid-left', label: 'Treccia a sinistra', hint: 'Trascina in verticale, lunga quanto vuoi la treccia.' },
 ]
 
 function Glyph({ s }: { s: Stitch }) {
@@ -106,22 +114,31 @@ const HINTS = {
 }
 
 function Choices({ category }: { category: Category }) {
-  const { tool, stitchId, pickStitch, mode } = useStore()
+  const { tool, stitchId, pickStitch, mode, surface, shape, pickShape } = useStore()
+  const onFabric = surface === 'fabric'
+  const hint = mode === 'shape' ? SHAPES.find((s) => s.id === shape)!.hint : mode === 'stitch' ? null : HINTS[mode]
+  const relief = mode === 'stitch' || mode === 'shape'
   return (
     <>
-      {mode !== 'stitch' && <p className="palette-hint">{HINTS[mode]}</p>}
-      <div className="stitches" role="group" aria-label={{ stitch: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
+      {hint && <p className="palette-hint">{hint}</p>}
+      <div className="stitches" role="group" aria-label={{ stitch: 'Punti', shape: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
         {mode === 'color' && <Yarns />}
         {mode === 'motif' && <Motifs />}
-        {mode === 'stitch' && STITCHES.filter((s) => s.category === category).map((s) => (
+        {relief && STITCHES.filter((s) => (onFabric ? FABRIC_STITCHES.includes(s.id) : s.category === category)).map((s) => (
           <button
             key={s.id}
             className="stitch"
-            aria-pressed={stitchId === s.id && tool !== 'erase' && tool !== 'move'}
+            aria-pressed={mode === 'stitch' && stitchId === s.id && tool !== 'erase' && tool !== 'move'}
             onClick={() => pickStitch(s.id)}
           >
             <Glyph s={s} />
             <span>{s.name}</span>
+          </button>
+        ))}
+        {relief && onFabric && SHAPES.map((s) => (
+          <button key={s.id} className="stitch yarn-choice" aria-pressed={mode === 'shape' && shape === s.id && tool === 'draw'} onClick={() => pickShape(s.id)}>
+            <Icon name={s.id} />
+            <span>{s.label}</span>
           </button>
         ))}
       </div>
@@ -131,14 +148,16 @@ function Choices({ category }: { category: Category }) {
 
 /** Shows what is being drawn and opens the choices, when the wide view hides them. */
 function DrawerToggle() {
-  const { tool, mode, stitchId, mirrored, drawer, setDrawer } = useStore()
+  const { tool, mode, stitchId, shape, mirrored, drawer, setDrawer } = useStore()
   const motif = useStore(activeMotif)
   const hex = useStore((s) => [s.project.color, ...(s.project.chart.accents ?? [])][activeYarn(s)])
-  const label = tool === 'select' ? 'Azioni' : { stitch: 'Punti', color: 'Fili', motif: 'Figure' }[mode]
+  const label = tool === 'select' ? 'Azioni' : { stitch: 'Punti', shape: 'Punti', color: 'Fili', motif: 'Figure' }[mode]
   return (
     <button className="drawer-toggle" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
       {tool === 'select' ? (
         <Icon name="copy" />
+      ) : mode === 'shape' ? (
+        <Icon name={shape} />
       ) : mode === 'color' ? (
         <i style={{ background: hex }} />
       ) : mode === 'motif' ? (
@@ -152,7 +171,8 @@ function DrawerToggle() {
 }
 
 export function Palette() {
-  const { tool, setTool, stitchId, mode, setMode, drawer } = useStore()
+  const { tool, setTool, stitchId, mode, setMode, drawer, surface } = useStore()
+  const onFabric = surface === 'fabric'
   const [category, setCategory] = useState<Category>(stitch(stitchId).category)
   return (
     <section className="palette" data-drawer={drawer} aria-label="Strumenti e punti">
@@ -165,8 +185,13 @@ export function Palette() {
         ))}
         <DrawerToggle />
       </div>
-      <div className="categories" role="group" aria-label="Tipo di punto">
-        {CATEGORIES.map((c) => (
+      <div className={onFabric ? 'categories few' : 'categories'} role="group" aria-label="Tipo di punto">
+        {onFabric && (
+          <button aria-pressed={tool !== 'select' && (mode === 'stitch' || mode === 'shape')} onClick={() => mode !== 'shape' && setMode('stitch')}>
+            Punti
+          </button>
+        )}
+        {!onFabric && CATEGORIES.map((c) => (
           <button
             key={c.id}
             aria-pressed={tool !== 'select' && mode === 'stitch' && category === c.id}

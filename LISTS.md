@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v0.3.1 online.**
+**Adesso: far provare la v0.4 online, poi v1.0.**
 
 ## Da fare con Fabio
 
@@ -11,9 +11,10 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 - [x] Email nei commit: Gmail attuale
 - [x] Nome dell'app: Knitten
 - [x] Primo push: controlli e build passano su GitHub
-- [ ] Controllo del sito pubblicato: https://benettifabio.github.io/Knitten/
+- [x] Controllo del sito pubblicato: https://benettifabio.github.io/Knitten/
 - [ ] Se un test torna a fallire a caso su GitHub, leggere le annotazioni: il 2026-12-25 è successo una volta, causa probabile ma non confermata (ricarica prima del salvataggio, corretta)
-- [ ] Prova su telefono reale: disegno con il dito, zoom a due dita, download, installazione
+- [x] Prova su telefono reale: disegno con il dito e zoom a due dita (Fabio)
+- [ ] Prova su telefono reale: download e installazione
 - [ ] Far controllare schemi e nomi dei punti a chi lavora a maglia
 
 ## v0.1 Editor a simboli: fatta
@@ -46,14 +47,16 @@ Dalle prime prove di Fabio sul telefono.
 
 - [x] Un dito disegna, due dita spostano e ingrandiscono, senza segni involontari
 - [x] Schema a tutto schermo: menu e tessuto si nascondono e tornano con un tasto
-- [ ] Conferma su telefono reale
+- [x] Conferma su telefono reale (Fabio)
 
-## v0.4 Disegnare sul tessuto
+## v0.4 Disegnare sul tessuto: fatta
 
-- [ ] Pennello diritto/rovescio e colore direttamente sul tessuto
-- [ ] Strumento foro: gettato con diminuzione abbinata
-- [ ] Strumento treccia: trascinare una corda e ricavare gli incroci
-- [ ] Evidenziare le zone non convertibili, con il motivo
+- [x] Pennello diritto/rovescio e colore direttamente sul tessuto
+- [x] Strumento foro: gettato con diminuzione abbinata
+- [x] Strumento corda: trascinarla e ricavare gli incroci
+- [x] Strumento treccia 2/2, a destra e a sinistra
+- [x] Evidenziare le zone non convertibili, con il motivo
+- [ ] Prova delle corde e dei fori con il dito, su telefono reale
 
 ## v1.0 Pronta da usare sul serio
 
@@ -70,6 +73,7 @@ Dalle prime prove di Fabio sul telefono.
 
 ## Idee
 
+- Corde che si incrociano fra loro disegnando sul tessuto (oggi non si intrecciano)
 - Figure personali a più colori, ed esportarle su un altro dispositivo
 - Da foto a schema jacquard
 - Foglie traforate e altri schemi classici

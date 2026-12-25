@@ -1,5 +1,7 @@
 import { chartWidth, colorAt, isColorwork, stitchesInRow, type Chart } from '../core/chart'
+import type { Fabric } from '../core/topology'
 import { inkOn } from './color'
+import { drawFabricTile, ROW_RATIO } from './fabric'
 import { drawGlyph, type SymbolStyle } from './glyphs'
 
 export const FONT = '"Nunito Variable", system-ui, sans-serif'
@@ -92,35 +94,9 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
       drawGlyph(ctx, stitch, left, top, cell, yarns ? inkOn(yarn(col)) : theme.ink, d.style, FONT)
     }
   })
-  if (chart.repeat) {
-    const f = chart.repeat
-    ctx.strokeStyle = theme.accent
-    ctx.lineWidth = Math.max(2, cell * 0.11)
-    ctx.strokeRect(x + f.col * cell, rowTop(f.row + f.height - 1), f.width * cell, f.height * cell)
-  }
-  ctx.strokeStyle = theme.gridStrong
-  ctx.lineWidth = 2
-  ctx.strokeRect(x, y, w * cell, h * cell)
-
-  const size = Math.max(9, Math.min(15, cell * 0.46))
-  const step = cell < 13 ? 5 : 1
+  drawFrame(ctx, chart, d, cell)
+  const size = labelSize(cell)
   ctx.textBaseline = 'middle'
-  chart.rows.forEach((_, r) => {
-    const n = r + 1
-    const top = rowTop(r)
-    const bad = d.badRows?.has(r)
-    if (!visible(top) || (n % step && n !== 1 && !bad)) return
-    const onRight = chart.construction === 'round' || r % 2 === 0
-    ctx.font = `${bad ? 800 : 600} ${size}px ${FONT}`
-    ctx.fillStyle = bad ? theme.alert : theme.ink
-    ctx.textAlign = onRight ? 'left' : 'right'
-    ctx.fillText(bad ? `${n} !` : `${n}`, onRight ? right + 7 : x - 7, top + cell / 2)
-    if (bad) {
-      ctx.globalAlpha = 0.13
-      ctx.fillRect(x, top, w * cell, cell)
-      ctx.globalAlpha = 1
-    }
-  })
   ctx.font = `600 ${size}px ${FONT}`
   ctx.fillStyle = theme.ink
   ctx.textAlign = 'center'
@@ -129,4 +105,59 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
     if (c % colStep && c !== 1) continue
     ctx.fillText(`${c}`, right - (c - 0.5) * cell, bottom + size * 0.95)
   }
+}
+
+/** The whole piece as fabric, in the place where drawChart puts the grid. */
+export function drawPiece(ctx: CanvasRenderingContext2D, chart: Chart, fabric: Fabric, d: ChartDrawing) {
+  const { cell, x, y, viewport } = d
+  const rowH = cell * ROW_RATIO
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.beginPath()
+  ctx.rect(0, 0, chartWidth(chart) * cell, chart.rows.length * rowH)
+  ctx.clip()
+  const visible = viewport && { left: -x, top: -y, right: viewport.width - x, bottom: viewport.height - y }
+  drawFabricTile(ctx, chart, cell, d.color, { fabric, visible, detail: cell >= 11 })
+  ctx.restore()
+  drawFrame(ctx, chart, d, rowH)
+}
+
+const labelSize = (cell: number) => Math.max(9, Math.min(15, cell * 0.46))
+
+/** Outline, repeat frame and row numbers. */
+function drawFrame(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartDrawing, rowH: number) {
+  const { cell, x, y, theme, viewport } = d
+  const w = chartWidth(chart)
+  const h = chart.rows.length
+  const right = x + w * cell
+  const rowTop = (r: number) => y + (h - 1 - r) * rowH
+  if (chart.repeat) {
+    const f = chart.repeat
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = Math.max(2, cell * 0.11)
+    ctx.strokeRect(x + f.col * cell, rowTop(f.row + f.height - 1), f.width * cell, f.height * rowH)
+  }
+  ctx.strokeStyle = theme.gridStrong
+  ctx.lineWidth = 2
+  ctx.strokeRect(x, y, w * cell, h * rowH)
+
+  const size = labelSize(cell)
+  const step = rowH < 13 ? 5 : 1
+  ctx.textBaseline = 'middle'
+  chart.rows.forEach((_, r) => {
+    const n = r + 1
+    const top = rowTop(r)
+    const bad = d.badRows?.has(r)
+    if ((viewport && (top + rowH < 0 || top > viewport.height)) || (n % step && n !== 1 && !bad)) return
+    const onRight = chart.construction === 'round' || r % 2 === 0
+    ctx.font = `${bad ? 800 : 600} ${size}px ${FONT}`
+    ctx.fillStyle = bad ? theme.alert : theme.ink
+    ctx.textAlign = onRight ? 'left' : 'right'
+    ctx.fillText(bad ? `${n} !` : `${n}`, onRight ? right + 7 : x - 7, top + rowH / 2)
+    if (bad) {
+      ctx.globalAlpha = 0.13
+      ctx.fillRect(x, top, w * cell, rowH)
+      ctx.globalAlpha = 1
+    }
+  })
 }

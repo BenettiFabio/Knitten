@@ -4,6 +4,7 @@ import { addYarn, changeYarn, chartWidth, isColorwork, removeYarn, resize, tile,
 import { areaBetween, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
 import { MOTIFS, type Motif } from '../core/motifs'
+import type { Shape } from '../core/shapes'
 import type { SymbolStyle } from '../render/glyphs'
 import { deleteMotif, deleteProject, listMotifs, listProjects, saveMotif, saveProject } from '../storage/projects'
 import type { Project } from '../storage/recipe'
@@ -22,6 +23,9 @@ export const YARNS = [
   { name: 'Antracite', hex: '#5a5660' },
   { name: 'Nero', hex: '#2b282d' },
 ]
+
+/** What can be placed on the fabric with one cell; the rest has its own gestures. */
+export const FABRIC_STITCHES = ['k', 'p', 'bobble']
 
 const HISTORY = 200
 
@@ -58,7 +62,10 @@ interface State {
   strokeStart: Chart | null
   tool: Tool
   /** What the tools put on the chart: stitches, yarn colours or whole motifs. */
-  mode: 'stitch' | 'color' | 'motif'
+  mode: 'stitch' | 'color' | 'motif' | 'shape'
+  /** What is being drawn on: symbols or the fabric itself. */
+  surface: 'chart' | 'fabric'
+  shape: Shape
   stitchId: string
   /** Selected yarn: 0 is the main one. Read it through activeYarn, since undo can remove yarns. */
   yarn: number
@@ -90,6 +97,8 @@ interface State {
   setWide(on: boolean): void
   setDrawer(open: boolean): void
   pickStitch(id: string): void
+  pickShape(s: Shape): void
+  setSurface(s: State['surface']): void
   setStyle(s: SymbolStyle): void
   rename(name: string): void
   setMode(m: State['mode']): void
@@ -113,7 +122,7 @@ interface State {
 
 /** The yarn that tools and swatches act on: the main one while placing stitches. */
 export const activeYarn = (s: Pick<State, 'mode' | 'yarn' | 'project'>) =>
-  s.mode === 'stitch' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
+  s.mode === 'stitch' || s.mode === 'shape' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
 
 export const useStore = create<State>()((set, get) => {
   const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
@@ -125,6 +134,8 @@ export const useStore = create<State>()((set, get) => {
     ...opened(newProject('Rombi traforati', patternAsChart(LIBRARY.find((p) => p.id === 'lace-diamonds')!))),
     tool: 'draw',
     stitchId: 'p',
+    surface: 'chart',
+    shape: 'hole',
     motifId: 'cat-sitting',
     mirrored: false,
     ownMotifs: [],
@@ -181,10 +192,17 @@ export const useStore = create<State>()((set, get) => {
       set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1), lastEditKey: null })
     },
     // Selecting is useless without its actions; every other tool wants the room.
-    setTool: (tool) => set({ tool, pasting: false, drawer: tool === 'select' }),
+    // Gestures cannot fill an area: go back to plain stitches.
+    setTool: (tool) => set({ tool, pasting: false, drawer: tool === 'select', ...(tool === 'fill' && get().mode === 'shape' && { mode: 'stitch' }) }),
     setWide: (wide) => set({ wide, drawer: wide && get().tool === 'select' }),
     setDrawer: (drawer) => set({ drawer }),
     pickStitch: (stitchId) => set({ stitchId, drawer: false, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
+    pickShape: (shape) => set({ shape, drawer: false, mode: 'shape', tool: 'draw' }),
+    setSurface(surface) {
+      const { mode, stitchId } = get()
+      const fits = surface === 'chart' || FABRIC_STITCHES.includes(stitchId)
+      set({ surface, stitchId: fits ? stitchId : 'p', mode: surface === 'chart' && mode === 'shape' ? 'stitch' : mode })
+    },
     setStyle(style) {
       set({ style })
       try {
@@ -197,7 +215,7 @@ export const useStore = create<State>()((set, get) => {
     setMode(mode) {
       set({ mode, ...(get().tool === 'select' && { tool: 'draw', pasting: false }) })
       // Colouring needs a second yarn: have one ready.
-      if (mode !== 'stitch' && !get().project.chart.accents?.length) get().addYarn()
+      if ((mode === 'color' || mode === 'motif') && !get().project.chart.accents?.length) get().addYarn()
     },
     pickYarn: (yarn) => set({ yarn, drawer: false, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     pickMotif: (motifId) => set({ motifId, drawer: false, tool: 'draw' }),
