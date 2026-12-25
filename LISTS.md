@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.0 alla destinataria.**
+**Adesso: v1.2 da foto a schema, poi v1.3 altri schemi. Intanto la destinataria prova la v1.0.**
 
 ## Da fare con Fabio
 
@@ -68,14 +68,28 @@ Dalle prime prove di Fabio sul telefono.
 - [ ] Far leggere istruzioni e spiegazioni dei punti a chi lavora a maglia
 - [ ] Passaggio al suo account GitHub
 
-## v2.0 Uncinetto
+## v1.1 Figure: fatta
+
+- [x] Figure nuove: tre ranocchie, due topolini, lumaca
+- [x] Figure personali a più colori
+- [x] Scaricare una figura e aprirla su un altro dispositivo
+
+## v1.2 Da foto a schema
+
+- [ ] Caricare una foto, ritagliarla, scegliere maglie e colori
+- [ ] Proporzioni giuste secondo il campione
+- [ ] Ritoccare il risultato con gli strumenti di sempre
+
+## v1.3 Altri schemi pronti
+
+- [ ] Trine, rilievi, trecce e jacquard con le figure nuove
+
+## v2.0 Uncinetto (più avanti)
 
 - [ ] Uncinetto a righe orizzontali (esclusi granny square e centrini)
 
 ## Idee
 
-- Corde che si incrociano fra loro disegnando sul tessuto (oggi non si intrecciano)
-- Figure personali a più colori, ed esportarle su un altro dispositivo
-- Da foto a schema jacquard
-- Foglie traforate e altri schemi classici
 - APK Android, se l'app installata dal browser non basta
+- Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria
+- Taglie e sagome, stima del filato, note sul progetto, link da condividere

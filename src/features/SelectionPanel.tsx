@@ -26,12 +26,12 @@ export function SelectionPanel() {
         className="name-motif"
         onSubmit={(e) => {
           e.preventDefault()
-          addMotif(name.trim() || 'La mia figura', motif.art)
+          addMotif({ ...motif, name: name.trim() || 'La mia figura' })
           setNaming(false)
           setName('')
         }}
       >
-        <label htmlFor="motif-name">Nome della figura</label>
+        <label htmlFor="motif-name">Nome della figura{motif.yarns ? ` (${motif.yarns.length} colori, li porta con sé)` : ''}</label>
         <input id="motif-name" autoFocus value={name} maxLength={30} onChange={(e) => setName(e.target.value)} />
         <button className="primary">Salva figura</button>
         <button type="button" className="text-button" onClick={() => setNaming(false)}>

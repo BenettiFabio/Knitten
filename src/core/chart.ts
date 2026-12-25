@@ -57,6 +57,20 @@ export function addYarn(chart: Chart, hex: string): Chart {
   return accents.length + 1 >= COLOR_LIMIT ? chart : { ...chart, accents: [...accents, hex] }
 }
 
+const distance = (a: string, b: string) =>
+  [1, 3, 5].reduce((sum, i) => sum + (parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) ** 2, 0)
+
+/** The additional yarn with this colour, added if missing. With no room left, the closest one. */
+export function yarnWithColor(chart: Chart, hex: string): { chart: Chart; color: number } {
+  const at = (chart.accents ?? []).indexOf(hex)
+  if (at >= 0) return { chart, color: at + 1 }
+  const next = addYarn(chart, hex)
+  const accents = next.accents!
+  if (next !== chart) return { chart: next, color: accents.length }
+  const closest = accents.reduce((best, a, i) => (distance(a, hex) < distance(accents[best]!, hex) ? i : best), 0)
+  return { chart, color: closest + 1 }
+}
+
 export const changeYarn = (chart: Chart, color: number, hex: string): Chart => ({
   ...chart,
   accents: (chart.accents ?? []).map((old, i) => (i === color - 1 ? hex : old)),

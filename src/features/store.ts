@@ -111,7 +111,7 @@ interface State {
   pickYarn(index: number): void
   pickMotif(id: string): void
   toggleMirrored(): void
-  addMotif(name: string, art: string[]): void
+  addMotif(m: Omit<Motif, 'id'>): void
   removeMotif(id: string): void
   select(selection: State['selection']): void
   copy(clip: Clip): void
@@ -232,8 +232,8 @@ export const useStore = create<State>()((set, get) => {
     pickYarn: (yarn) => set({ yarn, drawer: false, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     pickMotif: (motifId) => set({ motifId, drawer: false, tool: 'draw' }),
     toggleMirrored: () => set({ mirrored: !get().mirrored }),
-    addMotif(name, art) {
-      const motif: Motif = { id: crypto.randomUUID(), name, art }
+    addMotif(made) {
+      const motif: Motif = { id: crypto.randomUUID(), ...made }
       set({ ownMotifs: [...get().ownMotifs, motif] })
       get().setMode('motif')
       get().pickMotif(motif.id)

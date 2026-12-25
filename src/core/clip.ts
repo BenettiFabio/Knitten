@@ -1,5 +1,5 @@
 import { addYarn, chartWidth, colorAt, COVERED, placeStitch, type Cell, type Chart, type Construction } from './chart'
-import type { Motif } from './motifs'
+import { yarnLetter, type Motif } from './motifs'
 import { stitch, STITCHES } from './stitches'
 
 /** A copied piece of chart. It carries its yarns, so it can be pasted into another project. */
@@ -115,15 +115,20 @@ export function mirrorClip(clip: Clip): Clip {
 
 export const mirrorArea = (chart: Chart, a: Area) => pasteClip(chart, mirrorClip(copyArea(chart, a)), a)
 
-/** Turns the coloured cells of an area into a motif, trimmed to its edges. Null if nothing is coloured. */
-export function motifFromArea(chart: Chart, a: Area): Pick<Motif, 'art'> | null {
+/**
+ * Turns the coloured cells of an area into a motif, trimmed to its edges. Null if nothing is coloured.
+ * With one yarn it takes the chosen colour when stamped; with several it keeps its own.
+ */
+export function motifFromArea(chart: Chart, a: Area): Pick<Motif, 'art' | 'yarns'> | null {
   const { colors } = copyArea(chart, a)
   const filled = colors!.flatMap((row, r) => row.flatMap((color, c) => (color ? [{ r, c }] : [])))
   if (!filled.length) return null
   const [r0, r1] = [Math.min(...filled.map((v) => v.r)), Math.max(...filled.map((v) => v.r))]
   const [c0, c1] = [Math.min(...filled.map((v) => v.c)), Math.max(...filled.map((v) => v.c))]
-  const art = colors!.slice(r0, r1 + 1).map((row) => row.slice(c0, c1 + 1).map((v) => (v ? 'x' : '.')).join(''))
-  return { art: art.reverse() }
+  const used = [...new Set(filled.map((v) => colors![v.r]![v.c]!))].sort((x, y) => x - y)
+  const several = used.length > 1
+  const art = colors!.slice(r0, r1 + 1).map((row) => row.slice(c0, c1 + 1).map((v) => (!v ? '.' : several ? yarnLetter(used.indexOf(v)) : 'x')).join(''))
+  return { art: art.reverse(), ...(several && { yarns: used.map((v) => chart.accents![v - 1]!) }) }
 }
 
 export const clipAsChart = (clip: Clip, construction: Construction = 'flat'): Chart => ({ construction, ...clip })

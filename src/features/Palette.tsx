@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLOR_LIMIT } from '../core/chart'
-import { MOTIFS, type Motif } from '../core/motifs'
+import { MOTIFS, yarnLetter, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
 import { STITCHES, stitch, type Category, type Stitch } from '../core/stitches'
 import { FONT } from '../render/chart'
 import { drawGlyph } from '../render/glyphs'
+import { toBackup } from '../storage/backup'
+import { fileName, saveFile } from '../storage/files'
 import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
@@ -52,10 +54,15 @@ function Glyph({ s }: { s: Stitch }) {
 
 function MotifPreview({ motif, mirrored }: { motif: Motif; mirrored: boolean }) {
   const [w, h] = [motif.art[0]!.length, motif.art.length]
-  const cells = motif.art.flatMap((row, y) => [...row].flatMap((v, x) => (v === 'x' ? [`M${x} ${y}h1v1h-1z`] : [])))
+  const cells = (letter: string) => motif.art.flatMap((row, y) => [...row].flatMap((v, x) => (v === letter ? [`M${x} ${y}h1v1h-1z`] : []))).join('')
+  const layers = motif.yarns ? motif.yarns.map((fill, i) => ({ fill, d: cells(yarnLetter(i)) })) : [{ fill: undefined, d: cells('x') }]
   return (
     <svg className="motif" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <path d={cells.join('')} transform={mirrored ? `matrix(-1 0 0 1 ${w} 0)` : undefined} />
+      <g transform={mirrored ? `matrix(-1 0 0 1 ${w} 0)` : undefined}>
+        {layers.map(({ fill, d }, i) => (
+          <path key={i} d={d} fill={fill} />
+        ))}
+      </g>
     </svg>
   )
 }
@@ -86,17 +93,26 @@ function Yarns() {
 
 function Motifs() {
   const { motifId, pickMotif, mirrored, toggleMirrored, tool, ownMotifs, removeMotif } = useStore()
+  const own = ownMotifs.find((m) => m.id === motifId)
+  // The same file as a full copy, holding just this motif: any device opens it from Progetti.
+  const share = (m: Motif) => saveFile(fileName(m.name, 'knit.json'), new Blob([toBackup([], [m])], { type: 'application/json' }))
   return (
     <>
       <button className="stitch yarn-choice" aria-pressed={mirrored} onClick={toggleMirrored}>
         <Icon name="mirror" />
         <span>Specchia</span>
       </button>
-      {ownMotifs.some((m) => m.id === motifId) && (
-        <button className="stitch yarn-choice" onClick={() => removeMotif(motifId)}>
-          <Icon name="close" />
-          <span>Elimina figura</span>
-        </button>
+      {own && (
+        <>
+          <button className="stitch yarn-choice" onClick={() => void share(own)}>
+            <Icon name="download" />
+            <span>Scarica figura</span>
+          </button>
+          <button className="stitch yarn-choice" onClick={() => removeMotif(motifId)}>
+            <Icon name="close" />
+            <span>Elimina figura</span>
+          </button>
+        </>
       )}
       {[...ownMotifs, ...MOTIFS].map((m) => (
         <button key={m.id} className="stitch" aria-pressed={motifId === m.id && tool === 'draw'} onClick={() => pickMotif(m.id)}>
@@ -111,12 +127,14 @@ function Motifs() {
 const HINTS = {
   color: 'Disegna con il filo scelto. La sua tinta si cambia dalla barra del tessuto.',
   motif: 'Tocca lo schema per timbrare la figura con il filo scelto in Colori.',
+  ownYarns: 'Tocca lo schema per timbrare la figura: porta con sé i suoi colori.',
 }
 
 function Choices({ category }: { category: Category }) {
   const { tool, stitchId, pickStitch, mode, surface, shape, pickShape } = useStore()
   const onFabric = surface === 'fabric'
-  const hint = mode === 'shape' ? SHAPES.find((s) => s.id === shape)!.hint : mode === 'stitch' ? null : HINTS[mode]
+  const motif = useStore(activeMotif)
+  const hint = mode === 'shape' ? SHAPES.find((s) => s.id === shape)!.hint : mode === 'stitch' ? null : mode === 'motif' && motif.yarns ? HINTS.ownYarns : HINTS[mode]
   const relief = mode === 'stitch' || mode === 'shape'
   return (
     <>

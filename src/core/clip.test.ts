@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { advise } from './advice'
-import { addYarn, createChart, paintColor, placeStitch, resize, validate, type Chart } from './chart'
+import { COLOR_LIMIT, addYarn, createChart, paintColor, placeStitch, resize, validate, type Chart } from './chart'
 import { areaBetween, clipAsChart, copyArea, cropChart, mirrorArea, mirrorClip, mirrorStitch, motifFromArea, pasteClip } from './clip'
 import { LIBRARY } from './library'
 import { stampMotif } from './motifs'
@@ -58,6 +58,18 @@ describe('own motifs and repeats', () => {
     expect(motif.art).toEqual(['x..', 'xxx'])
     expect(stampMotif(yarn, { id: '', name: '', ...motif }, 1, 2, 1).colors).toEqual(drawn.colors)
     expect(motifFromArea(yarn, whole(yarn))).toBeNull()
+  })
+  it('a motif with several yarns brings them along', () => {
+    const accents = ['#b8233f', '#d9a02c', '#7d9a78']
+    const drawn: Chart = { ...createChart(3, 2), accents, colors: [[3, 0, 1], [0, 3, 0]] }
+    const motif = { id: '', name: '', ...motifFromArea(drawn, whole(drawn))! }
+    expect(motif).toMatchObject({ art: ['.b.', 'b.a'], yarns: ['#b8233f', '#7d9a78'] })
+    const stamped = stampMotif({ ...createChart(3, 2), accents: ['#7d9a78'] }, motif, 0, 0, 1)
+    expect(stamped.accents).toEqual(['#7d9a78', '#b8233f'])
+    expect(stamped.colors).toEqual([[1, 0, 2], [0, 1, 0]])
+    // With no room for more yarns, the closest one is used.
+    const full = { ...createChart(3, 2), accents: Array.from({ length: COLOR_LIMIT - 1 }, (_, i) => `#0000${(i + 10).toString(16).padStart(2, '0')}`) }
+    expect(stampMotif({ ...full, accents: [...full.accents.slice(1), '#b0203a'] }, motif, 0, 0, 1).colors![0]![2]).toBe(COLOR_LIMIT - 1)
   })
   it('crops one repeat, and the frame follows a resize', () => {
     const c: Chart = { ...placeStitch(createChart(6, 3), 1, 2, 'p'), repeat: { row: 1, col: 2, width: 2, height: 2 } }

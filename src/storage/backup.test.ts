@@ -11,7 +11,10 @@ const projects: Project[] = LIBRARY.map(({ chart, id, name }, i) => ({
   chart,
   ...(i % 2 && { gauge: { stitches: 21.5, rows: 30 }, progress: { row: 1, times: 2, done: 9 } }),
 }))
-const motifs = [{ id: 'm', name: 'Micio', art: ['x.', '.x'] }]
+const motifs = [
+  { id: 'm', name: 'Micio', art: ['x.', '.x'] },
+  { id: 'n', name: 'Fiore', art: ['a.', 'ba'], yarns: ['#b8233f', '#d9a02c'] },
+]
 
 it('brings everything back', () => {
   const data = JSON.parse(toBackup(projects, motifs))
@@ -27,8 +30,9 @@ it('a recipe carries the gauge but not the place reached', () => {
 it.each([
   ['a broken project', { projects: [{ id: 'a', updatedAt: 1, recipe: { rows: [] } }] }],
   ['a broken motif', { motifs: [{ id: 'a', name: 'a', art: ['x', 'xx'] }] }],
+  ['a motif without its yarns', { motifs: [{ id: 'a', name: 'a', art: ['ab'], yarns: ['#000000'] }] }],
   ['negative progress', { projects: [{ id: 'a', updatedAt: 1, progress: { row: -1, times: 1, done: 0 }, recipe: JSON.parse(toRecipe(projects[0]!)) }] }],
-  ['a newer version', { schemaVersion: 2 }],
+  ['a newer version', { schemaVersion: 3 }],
 ])('rejects %s', (_, change) => {
   expect(() => readBackup({ ...JSON.parse(toBackup(projects, motifs)), ...change })).toThrow(RecipeError)
 })

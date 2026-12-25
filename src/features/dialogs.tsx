@@ -89,7 +89,9 @@ export function ProjectsDialog({ onClose }: Props) {
       await saveNow()
       const added = await restore(readBackup(data))
       await refresh()
-      const parts = [`Progetti aggiunti: ${added.projects}.`, `Figure aggiunte: ${added.motifs}.`]
+      const parts = [`Figure aggiunte: ${added.motifs}.`]
+      if (added.motifs) parts.push('Le trovi in Figure.')
+      if (added.projects) parts.unshift(`Progetti aggiunti: ${added.projects}.`)
       if (added.already) parts.push(`Progetti che avevi già: ${added.already}.`)
       setMessage(parts.join(' '))
     } catch (e) {

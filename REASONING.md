@@ -156,3 +156,8 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Scelta:** formato separato (`knitting-project-backup`). Riaprendolo, i progetti già presenti e uguali si saltano; quelli modificati dopo si affiancano come "(copia)".
 **Perché:** mai perdere lavoro.
+
+## D30. Figure con i propri colori (2026-12-26)
+
+**Sostituisce** D20 per le figure a più colori. Con un solo filo la figura resta una sagoma, colorata con il filo scelto; con più fili porta i suoi colori, riusando quelli già nello schema. Se i 12 fili sono finiti usa il più simile.
+**Scambio:** una figura si scarica nello stesso formato di Esporta tutto, senza progetti: un solo tipo di file da aprire.
