@@ -9,7 +9,7 @@ import { autosave, useStore } from './store'
 const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog }
 
 export function App() {
-  const { ready, start, project, rename, undo, redo, past, future, saveFailed } = useStore()
+  const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide } = useStore()
   const [dialog, setDialog] = useState<keyof typeof DIALOGS | null>(null)
 
   useEffect(() => {
@@ -19,6 +19,7 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !dialog) setWide(false)
       if (!(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input')) return
       const key = e.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
@@ -28,11 +29,11 @@ export function App() {
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [dialog, undo, redo])
+  }, [dialog, undo, redo, setWide])
 
   const Open = dialog && DIALOGS[dialog]
   return (
-    <div className="app" data-ready={ready} inert={!ready}>
+    <div className="app" data-ready={ready} data-wide={wide} inert={!ready}>
       <header className="top">
         <input
           className="name"

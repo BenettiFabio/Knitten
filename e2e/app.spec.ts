@@ -279,3 +279,72 @@ test('projects saved by the previous version are still there', async ({ browser 
   await expect(page.getByLabel('Nome del progetto')).toHaveValue('Vecchio amico')
   await context.close()
 })
+
+/** Real touches, through the browser's own input pipeline. */
+async function touch(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
+  const box = (await grid(page).boundingBox())!
+  return { send, x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+test('one finger draws, two fingers move the chart without drawing', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone')
+  await newChart(page)
+  const { send, x, y } = await touch(page)
+  const drawn = async () => (await recipe(page)).data.rows.flat().filter((s: string) => s === 'p').length
+
+  // The first finger lands, slides enough to draw, then the second one arrives.
+  await send('touchStart', [x - 30, y])
+  await send('touchMove', [x - 10, y])
+  await send('touchStart', [x - 10, y], [x + 50, y])
+  const before = await grid(page).screenshot()
+  for (let i = 1; i <= 10; i++) await send('touchMove', [x - 10 + i * 5, y + i * 5], [x + 50 + i * 5, y + i * 5])
+  await send('touchEnd')
+  expect((await grid(page).screenshot()).equals(before)).toBe(false)
+  await expect(button(page, 'Annulla')).toBeDisabled()
+  expect(await drawn()).toBe(0)
+
+  // Same cell, 50 px further: the chart followed both fingers by exactly that much.
+  await send('touchStart', [x, y])
+  await send('touchEnd')
+  expect(await drawn()).toBe(1)
+  const moved = (await recipe(page)).data.rows as string[][]
+  await button(page, 'Annulla').click()
+  await button(page, 'Adatta allo schermo').click()
+  await send('touchStart', [x - 50, y - 50])
+  await send('touchEnd')
+  expect((await recipe(page)).data.rows).toEqual(moved)
+
+  await send('touchStart', [x - 40, y])
+  for (let i = 1; i <= 8; i++) await send('touchMove', [x - 40 + i * 10, y])
+  await send('touchEnd')
+  expect(await drawn()).toBeGreaterThan(3)
+})
+
+test('the wide view gives room to draw and brings everything back', async ({ page }) => {
+  await newChart(page)
+  const area = async () => {
+    const b = (await grid(page).boundingBox())!
+    return b.width * b.height
+  }
+  const small = await area()
+  await button(page, 'Schema a tutto schermo').click()
+  await expect(page.getByLabel('Tessuto', { exact: true })).toBeHidden()
+  await expect.poll(area).toBeGreaterThan(small * 1.6)
+  const drawer = page.locator('.drawer-toggle')
+  if (await drawer.isVisible()) {
+    await expect(button(page, 'Diritto')).toBeHidden()
+    await drawer.click()
+  }
+  await button(page, 'Colori').click()
+  await button(page, 'Filo 2').click()
+  await grid(page).click()
+  await button(page, 'Annulla').click()
+  await button(page, 'Ripristina').click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  await button(page, 'Mostra menu e tessuto').click()
+  await expect(page.getByLabel('Tessuto', { exact: true })).toBeVisible()
+  expect((await recipe(page)).data.colors.flat().filter((c: number) => c > 0)).toHaveLength(1)
+})

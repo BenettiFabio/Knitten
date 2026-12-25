@@ -74,6 +74,10 @@ interface State {
   lastEditKey: string | null
   style: SymbolStyle
   saveFailed: boolean
+  /** Only chart and tools on screen, to draw with more room. */
+  wide: boolean
+  /** On small screens the wide view tucks stitches and yarns away until asked for. */
+  drawer: boolean
   start(): Promise<void>
   edit(change: (c: Chart) => Chart, key?: string): void
   beginStroke(): void
@@ -83,6 +87,8 @@ interface State {
   undo(): void
   redo(): void
   setTool(t: Tool): void
+  setWide(on: boolean): void
+  setDrawer(open: boolean): void
   pickStitch(id: string): void
   setStyle(s: SymbolStyle): void
   rename(name: string): void
@@ -125,6 +131,8 @@ export const useStore = create<State>()((set, get) => {
     clip: null,
     style: readStyle(),
     saveFailed: false,
+    wide: false,
+    drawer: false,
 
     async start() {
       try {
@@ -172,8 +180,11 @@ export const useStore = create<State>()((set, get) => {
       if (!next || strokeStart) return
       set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1), lastEditKey: null })
     },
-    setTool: (tool) => set({ tool, pasting: false }),
-    pickStitch: (stitchId) => set({ stitchId, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
+    // Selecting is useless without its actions; every other tool wants the room.
+    setTool: (tool) => set({ tool, pasting: false, drawer: tool === 'select' }),
+    setWide: (wide) => set({ wide, drawer: wide && get().tool === 'select' }),
+    setDrawer: (drawer) => set({ drawer }),
+    pickStitch: (stitchId) => set({ stitchId, drawer: false, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     setStyle(style) {
       set({ style })
       try {
@@ -188,8 +199,8 @@ export const useStore = create<State>()((set, get) => {
       // Colouring needs a second yarn: have one ready.
       if (mode !== 'stitch' && !get().project.chart.accents?.length) get().addYarn()
     },
-    pickYarn: (yarn) => set({ yarn, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
-    pickMotif: (motifId) => set({ motifId, tool: 'draw' }),
+    pickYarn: (yarn) => set({ yarn, drawer: false, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
+    pickMotif: (motifId) => set({ motifId, drawer: false, tool: 'draw' }),
     toggleMirrored: () => set({ mirrored: !get().mirrored }),
     addMotif(name, art) {
       const motif: Motif = { id: crypto.randomUUID(), name, art }

@@ -114,3 +114,12 @@ Una diminuzione a destra diventa a sinistra, un incrocio cambia verso. Per avere
 
 **Scelta:** *knit* + *kitten*. Scartato "Knitty", già usato da una nota rivista online di maglia.
 **Attenzione:** gli identificativi interni `knitting-project` (database, formato ricetta) non cambiano. I dati nel browser sono legati al dominio `account.github.io`: rinominare il repository li conserva, passare a un altro account no.
+
+## D22. Un dito disegna, due dita spostano (2026-12-25)
+
+**Scelta:** vale sempre, senza opzione da attivare. Al tocco il segno parte solo dopo 8 px di movimento o quando si alza il dito, così il secondo dito fa in tempo ad arrivare; se arriva dopo, il tratto in corso viene annullato. Lo strumento Sposta resta per chi usa un dito solo.
+**Nota tecnica:** due dita mandano due eventi per fotogramma: ogni modifica della vista deve partire dall'ultima vista, non da quella disegnata.
+
+## D23. Vista a tutto schermo (2026-12-25)
+
+**Scelta:** un tasto nasconde testata e tessuto. Sotto i 900 px anche i punti si chiudono in un cassetto, che si richiude dopo la scelta. Annulla e ripristina restano a portata. Non viene ricordata alla riapertura, per non nascondere i menu a chi torna.

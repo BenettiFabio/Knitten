@@ -2,12 +2,12 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: mettere online la v0.3 e farla provare.**
+**Adesso: far provare la v0.3.1 online.**
 
 ## Da fare con Fabio
 
 - [x] Creare il repository: https://github.com/BenettiFabio/Knitten
-- [ ] Impostare Pages su GitHub Actions
+- [x] Impostare Pages su GitHub Actions
 - [x] Email nei commit: Gmail attuale
 - [x] Nome dell'app: Knitten
 - [x] Primo push: controlli e build passano su GitHub
@@ -39,6 +39,14 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 - [x] Riquadro di ripetizione su schema, tessuto, foglio e ricetta
 - [x] Avviso per fili lunghi sul retro e per più di due fili nello stesso ferro
 - [x] Nuove figure (gatto che si stira, pesciolino) e schemi (cuori in fila, onde)
+
+## v0.3.1 Schermi piccoli: fatta
+
+Dalle prime prove di Fabio sul telefono.
+
+- [x] Un dito disegna, due dita spostano e ingrandiscono, senza segni involontari
+- [x] Schema a tutto schermo: menu e tessuto si nascondono e tornano con un tasto
+- [ ] Conferma su telefono reale
 
 ## v0.4 Disegnare sul tessuto
 

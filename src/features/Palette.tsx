@@ -8,7 +8,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
 import { SelectionPanel } from './SelectionPanel'
-import { activeYarn, useStore, type Tool } from './store'
+import { activeMotif, activeYarn, useStore, type Tool } from './store'
 
 const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
   { id: 'draw', label: 'Disegna', icon: 'draw' },
@@ -129,11 +129,33 @@ function Choices({ category }: { category: Category }) {
   )
 }
 
+/** Shows what is being drawn and opens the choices, when the wide view hides them. */
+function DrawerToggle() {
+  const { tool, mode, stitchId, mirrored, drawer, setDrawer } = useStore()
+  const motif = useStore(activeMotif)
+  const hex = useStore((s) => [s.project.color, ...(s.project.chart.accents ?? [])][activeYarn(s)])
+  const label = tool === 'select' ? 'Azioni' : { stitch: 'Punti', color: 'Fili', motif: 'Figure' }[mode]
+  return (
+    <button className="drawer-toggle" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+      {tool === 'select' ? (
+        <Icon name="copy" />
+      ) : mode === 'color' ? (
+        <i style={{ background: hex }} />
+      ) : mode === 'motif' ? (
+        <MotifPreview motif={motif} mirrored={mirrored} />
+      ) : (
+        <Glyph s={stitch(stitchId)} />
+      )}
+      {label}
+    </button>
+  )
+}
+
 export function Palette() {
-  const { tool, setTool, stitchId, mode, setMode } = useStore()
+  const { tool, setTool, stitchId, mode, setMode, drawer } = useStore()
   const [category, setCategory] = useState<Category>(stitch(stitchId).category)
   return (
-    <section className="palette" aria-label="Strumenti e punti">
+    <section className="palette" data-drawer={drawer} aria-label="Strumenti e punti">
       <div className="tools" role="group" aria-label="Strumenti">
         {TOOLS.map((t) => (
           <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(t.id)}>
@@ -141,10 +163,12 @@ export function Palette() {
             {t.label}
           </button>
         ))}
+        <DrawerToggle />
       </div>
       <div className="categories" role="group" aria-label="Tipo di punto">
         {CATEGORIES.map((c) => (
-          <button key={c.id} 
+          <button
+            key={c.id}
             aria-pressed={tool !== 'select' && mode === 'stitch' && category === c.id}
             onClick={() => {
               setCategory(c.id)

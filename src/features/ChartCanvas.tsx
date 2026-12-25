@@ -19,6 +19,8 @@ interface View {
 const LABELS = { x: 36, top: 12, bottom: 28 }
 const MIN_CELL = 6
 const MAX_CELL = 72
+/** How far a finger must travel, in pixels, before it draws: leaves time for a second finger to land. */
+const TOUCH_SLOP = 8
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
@@ -45,13 +47,30 @@ function keepVisible(v: View, chart: Chart, width: number, height: number): View
   }
 }
 
+/** A view chosen by the person, with the pane it was chosen in. */
+interface Moved {
+  projectId: string
+  view: View
+  width: number
+  height: number
+}
+
 type Gesture =
-  | { kind: 'draw'; start: Cell; last: Cell }
+  | { kind: 'draw'; start: Cell; last: Cell; waiting: { x: number; y: number } | null }
   | { kind: 'fill'; start: Cell }
   | { kind: 'stamp' }
   | { kind: 'select'; start: Cell }
   | { kind: 'pan'; x: number; y: number }
   | { kind: 'pinch'; distance: number; x: number; y: number }
+
+const HINT_KEY = 'two-fingers-known'
+const readHint = () => {
+  try {
+    return !localStorage.getItem(HINT_KEY)
+  } catch {
+    return true
+  }
+}
 
 export function ChartCanvas() {
   const box = useRef<HTMLDivElement>(null)
@@ -66,17 +85,26 @@ export function ChartCanvas() {
   const selected = useSelectedArea()
   const pasting = useStore((s) => s.pasting && s.tool === 'select')
   const activeColor = useStore(activeYarn)
-  const [moved, setMoved] = useState<{ projectId: string; view: View } | null>(null)
+  const { wide, setWide, undo, redo } = useStore()
+  const [canUndo, canRedo] = [useStore((s) => s.past.length > 0), useStore((s) => s.future.length > 0)]
+  const [moved, setMoved] = useState<Moved | null>(null)
+  const [hint, setHint] = useState(readHint)
   const [cursor, setCursor] = useState<Cell | null>(null)
   const [area, setArea] = useState<{ a: Cell; b: Cell } | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<Gesture | null>(null)
 
   // Until the person pans or zooms, the chart stays fitted to the pane.
-  const view = useMemo(
-    () => (moved?.projectId === projectId ? moved.view : fitView(chart, size.width, size.height)),
-    [moved, projectId, chart, size],
+  const viewFrom = useCallback(
+    (m: Moved | null): View => {
+      if (m?.projectId !== projectId) return fitView(chart, size.width, size.height)
+      // When menus open or close, what was in the middle stays in the middle.
+      const [dx, dy] = [(size.width - m.width) / 2, (size.height - m.height) / 2]
+      return dx || dy ? keepVisible({ ...m.view, x: m.view.x + dx, y: m.view.y + dy }, chart, size.width, size.height) : m.view
+    },
+    [projectId, chart, size],
   )
+  const view = useMemo(() => viewFrom(moved), [viewFrom, moved])
   const issues = useMemo(() => validate(chart), [chart])
   const advice = useMemo(() => advise(chart), [chart])
   const badRows = useMemo(() => new Set(issues.map((i) => i.row)), [issues])
@@ -97,16 +125,19 @@ export function ChartCanvas() {
     useStore.getState().edit((c) => (pasting && clip ? pasteClip(c, clip, o) : stampMotif(c, motif, o.row, o.col, ink, mirrored)))
   }
 
+  // Each change starts from the latest view, not the drawn one: two fingers send two moves per frame.
   const changeView = useCallback(
-    (next: View) => setMoved({ projectId, view: keepVisible(next, chart, size.width, size.height) }),
-    [projectId, chart, size],
+    (change: (v: View) => View) =>
+      setMoved((m) => ({ projectId, ...size, view: keepVisible(change(viewFrom(m)), chart, size.width, size.height) })),
+    [projectId, chart, size, viewFrom],
   )
   const zoomAt = useCallback(
-    (from: View, factor: number, px: number, py: number, dx = 0, dy = 0) => {
-      const cell = clamp(from.cell * factor, MIN_CELL, MAX_CELL)
-      const k = cell / from.cell
-      changeView({ cell, x: px - (px - from.x) * k + dx, y: py - (py - from.y) * k + dy })
-    },
+    (factor: number, px: number, py: number, dx = 0, dy = 0) =>
+      changeView((from) => {
+        const cell = clamp(from.cell * factor, MIN_CELL, MAX_CELL)
+        const k = cell / from.cell
+        return { cell, x: px - (px - from.x) * k + dx, y: py - (py - from.y) * k + dy }
+      }),
     [changeView],
   )
 
@@ -152,12 +183,12 @@ export function ChartCanvas() {
     const el = canvas.current!
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      if (e.ctrlKey || e.metaKey) zoomAt(view, Math.exp(-e.deltaY * 0.004), e.offsetX, e.offsetY)
-      else changeView({ ...view, x: view.x - (e.shiftKey ? e.deltaY : e.deltaX), y: view.y - (e.shiftKey ? 0 : e.deltaY) })
+      if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.004), e.offsetX, e.offsetY)
+      else changeView((v) => ({ ...v, x: v.x - (e.shiftKey ? e.deltaY : e.deltaX), y: v.y - (e.shiftKey ? 0 : e.deltaY) }))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [view, zoomAt, changeView])
+  }, [zoomAt, changeView])
 
   const cellAt = (x: number, y: number, clamped = false): Cell | null => {
     const w = chartWidth(chart)
@@ -194,6 +225,21 @@ export function ChartCanvas() {
     })
   }
 
+  const dismissHint = () => {
+    if (!hint) return
+    setHint(false)
+    try {
+      localStorage.setItem(HINT_KEY, 'yes')
+    } catch {
+      // It will just be shown again next time.
+    }
+  }
+
+  const beginDrawing = (start: Cell) => {
+    useStore.getState().beginStroke()
+    paint(start, start, start)
+  }
+
   const onPointerDown = (e: PointerEvent) => {
     const p = local(e)
     canvas.current!.setPointerCapture(e.pointerId)
@@ -202,7 +248,9 @@ export function ChartCanvas() {
       // The first finger may have started drawing: a pinch is never an edit.
       useStore.getState().cancelStroke()
       setArea(null)
+      setCursor(null)
       gesture.current = { kind: 'pinch', ...pinchState() }
+      dismissHint()
       return
     }
     if (pointers.current.size > 2) return
@@ -221,10 +269,10 @@ export function ChartCanvas() {
         gesture.current = { kind: 'select', start: cell }
         setArea({ a: cell, b: cell })
       } else {
-        useStore.getState().beginStroke()
         const start = { row: cell.row, col: landingCol(chartWidth(chart), brush, cell.col) ?? cell.col }
-        gesture.current = { kind: 'draw', start, last: cell }
-        paint(start, start, start)
+        const waiting = e.pointerType === 'touch' ? p : null
+        gesture.current = { kind: 'draw', start, last: cell, waiting }
+        if (!waiting) beginDrawing(start)
       }
     }
   }
@@ -239,16 +287,21 @@ export function ChartCanvas() {
     const g = gesture.current
     if (g?.kind === 'pinch' && pointers.current.size >= 2) {
       const now = pinchState()
-      zoomAt(view, now.distance / g.distance, g.x, g.y, now.x - g.x, now.y - g.y)
+      zoomAt(now.distance / g.distance, g.x, g.y, now.x - g.x, now.y - g.y)
       gesture.current = { kind: 'pinch', ...now }
     } else if (g?.kind === 'pan') {
-      changeView({ ...view, x: view.x + p.x - g.x, y: view.y + p.y - g.y })
+      changeView((v) => ({ ...v, x: v.x + p.x - g.x, y: v.y + p.y - g.y }))
       gesture.current = { kind: 'pan', ...p }
     } else if (g?.kind === 'fill' || g?.kind === 'select') {
       setArea({ a: g.start, b: cellAt(p.x, p.y, true)! })
     } else if (g?.kind === 'stamp') {
       setCursor(cellAt(p.x, p.y, true))
     } else if (g?.kind === 'draw') {
+      if (g.waiting) {
+        if (Math.hypot(p.x - g.waiting.x, p.y - g.waiting.y) < TOUCH_SLOP) return
+        g.waiting = null
+        beginDrawing(g.start)
+      }
       const cell = cellAt(p.x, p.y)
       if (!cell || (cell.row === g.last.row && cell.col === g.last.col)) return
       setCursor(cell)
@@ -262,6 +315,7 @@ export function ChartCanvas() {
     const g = gesture.current
     const store = useStore.getState()
     if (g?.kind === 'draw') {
+      if (g.waiting && !cancelled) beginDrawing(g.start)
       if (cancelled) store.cancelStroke()
       else store.endStroke()
     }
@@ -316,7 +370,7 @@ export function ChartCanvas() {
     cursorRow && cursor.col < cursorRow.length
       ? `Ferro ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}${isColorwork(chart) ? `, filo ${colorAt(chart, cursor.row, cursor.col) + 1}` : ''}`
       : ''
-  const zoomCentre = (factor: number) => zoomAt(view, factor, size.width / 2, size.height / 2)
+  const zoomCentre = (factor: number) => zoomAt(factor, size.width / 2, size.height / 2)
 
   return (
     <section className="chart-pane" aria-label="Schema">
@@ -334,6 +388,12 @@ export function ChartCanvas() {
           onPointerLeave={() => !pointers.current.size && setCursor(null)}
           onKeyDown={onKeyDown}
         />
+        {hint && (
+          <button className="touch-hint" onClick={dismissHint}>
+            Un dito disegna, due dita spostano e ingrandiscono.
+            <Icon name="close" />
+          </button>
+        )}
       </div>
       <div className={issues.length ? 'status has-issues' : 'status'}>
         <p role="status">
@@ -363,7 +423,17 @@ export function ChartCanvas() {
             </>
           )}
         </p>
-        <div className="zoom" role="group" aria-label="Zoom dello schema">
+        <div className="zoom" role="group" aria-label="Vista dello schema">
+          {wide && (
+            <>
+              <button className="icon-button" onClick={undo} disabled={!canUndo} aria-label="Annulla">
+                <Icon name="undo" />
+              </button>
+              <button className="icon-button" onClick={redo} disabled={!canRedo} aria-label="Ripristina">
+                <Icon name="redo" />
+              </button>
+            </>
+          )}
           <button className="icon-button" onClick={() => zoomCentre(1.3)} aria-label="Ingrandisci schema">
             <Icon name="plus" />
           </button>
@@ -372,6 +442,9 @@ export function ChartCanvas() {
           </button>
           <button className="icon-button" onClick={() => setMoved(null)} aria-label="Adatta allo schermo">
             <Icon name="fit" />
+          </button>
+          <button className="icon-button widen" onClick={() => setWide(!wide)} aria-label={wide ? 'Mostra menu e tessuto' : 'Schema a tutto schermo'}>
+            <Icon name={wide ? 'shrink' : 'expand'} />
           </button>
         </div>
       </div>
