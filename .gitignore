@@ -13,3 +13,4 @@ Thumbs.db
 
 # Third-party reference images, not ours to publish
 personal-src/
+dist-single/

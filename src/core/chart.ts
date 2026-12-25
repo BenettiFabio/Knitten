@@ -1,0 +1,144 @@
+import { stitch } from './stitches'
+
+/** Marks a cell covered by the wide stitch that starts to its left. */
+export const COVERED = '<'
+export const MAX_SIZE = 120
+
+export type Construction = 'flat' | 'round'
+
+export interface Chart {
+  construction: Construction
+  /** rows[0] is row 1 (bottom); within a row, index 0 is the leftmost cell, as seen from the right side. */
+  rows: string[][]
+}
+
+export interface Issue {
+  row: number
+  message: string
+}
+
+export const chartWidth = (chart: Chart) => chart.rows[0]?.length ?? 0
+
+export const createChart = (width: number, height: number, construction: Construction = 'flat'): Chart => ({
+  construction,
+  rows: Array.from({ length: height }, () => Array<string>(width).fill('k')),
+})
+
+/** Leftmost cell of the stitch covering `col`. */
+export function headOf(row: string[], col: number): number {
+  let c = col
+  while (c > 0 && row[c] === COVERED) c--
+  return c
+}
+
+/** Where a stitch lands when aimed at `col`: shifted left if it would overflow, null if it cannot fit. */
+export function landingCol(width: number, id: string, col: number): number | null {
+  const w = stitch(id).width
+  return w > width ? null : Math.min(col, width - w)
+}
+
+function placeInRow(row: string[], col: number, id: string): string[] {
+  const at = landingCol(row.length, id, col)
+  if (at === null) return row
+  const w = stitch(id).width
+  if (row[at] === id) return row
+  const next = [...row]
+  // Overwriting part of a cable dissolves the whole cable.
+  for (let c = at; c < at + w; c++) {
+    const head = headOf(next, c)
+    const span = stitch(next[head]!).width
+    if (span > 1) next.fill('k', head, head + span)
+  }
+  next.fill(COVERED, at, at + w)
+  next[at] = id
+  return next
+}
+
+export function placeStitch(chart: Chart, row: number, col: number, id: string): Chart {
+  const current = chart.rows[row]
+  if (!current || col < 0 || col >= current.length) return chart
+  const next = placeInRow(current, col, id)
+  if (next === current) return chart
+  return { ...chart, rows: chart.rows.map((r, i) => (i === row ? next : r)) }
+}
+
+export interface Cell {
+  row: number
+  col: number
+}
+
+/** Fills the rectangle between two cells. Wide stitches repeat as many times as they fit. */
+export function fillRect(chart: Chart, a: Cell, b: Cell, id: string): Chart {
+  const [c0, c1] = [Math.min(a.col, b.col), Math.max(a.col, b.col)]
+  const [r0, r1] = [Math.min(a.row, b.row), Math.max(a.row, b.row)]
+  const w = stitch(id).width
+  let next = chart
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c + w - 1 <= c1; c += w) next = placeStitch(next, r, c, id)
+  }
+  return next
+}
+
+/** Adds or removes cells on the left edge and rows on top, keeping row 1 and stitch 1 in place. */
+export function resize(chart: Chart, width: number, height: number): Chart {
+  const w = Math.max(1, Math.min(MAX_SIZE, width))
+  const h = Math.max(1, Math.min(MAX_SIZE, height))
+  const rows = Array.from({ length: h }, (_, r) => {
+    const row = chart.rows[r] ?? []
+    if (row.length <= w) return [...Array<string>(w - row.length).fill('k'), ...row]
+    const cut = row.length - w
+    const kept = row.slice(cut)
+    for (let i = 0; kept[i] === COVERED; i++) kept[i] = 'k'
+    return kept
+  })
+  return { ...chart, rows }
+}
+
+export function tile(chart: Chart, across: number, up: number): Chart {
+  const wide = chart.rows.map((row) => Array.from({ length: across }, () => row).flat())
+  return { ...chart, rows: Array.from({ length: up }, () => wide).flat() }
+}
+
+/** Heads of the stitches in a row, left to right. */
+export function stitchesInRow(row: string[]) {
+  return row.flatMap((id, col) => (id === COVERED ? [] : [{ col, stitch: stitch(id) }]))
+}
+
+export function rowCounts(row: string[]) {
+  let consumes = 0
+  let produces = 0
+  for (const { stitch: s } of stitchesInRow(row)) {
+    consumes += s.consumes
+    produces += s.produces
+  }
+  return { consumes, produces }
+}
+
+export const isWrongSide = (chart: Chart, row: number) => chart.construction === 'flat' && row % 2 === 1
+
+const plural = (n: number) => (n === 1 ? '1 maglia' : `${n} maglie`)
+
+export function validate(chart: Chart): Issue[] {
+  const issues: Issue[] = []
+  chart.rows.forEach((row, r) => {
+    if (r > 0) {
+      const available = rowCounts(chart.rows[r - 1]!).produces
+      const needed = rowCounts(row).consumes
+      if (needed > available) {
+        issues.push({
+          row: r,
+          message: `Servono ${plural(needed)}, ma il ferro sotto ne ha ${available}. Prova con un gettato o togli una diminuzione.`,
+        })
+      } else if (needed < available) {
+        issues.push({
+          row: r,
+          message: `Il ferro sotto ha ${plural(available)}, ma qui ne lavori ${needed}. Prova con una diminuzione o togli un gettato.`,
+        })
+      }
+    }
+    if (isWrongSide(chart, r) && stitchesInRow(row).some(({ stitch: s }) => s.cable)) {
+      issues.push({ row: r, message: 'Incrocio su un ferro di ritorno: di solito si lavora sul diritto.' })
+    }
+  })
+  return issues
+}

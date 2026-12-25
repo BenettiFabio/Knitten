@@ -14,7 +14,14 @@ Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING
 
 ## Stato
 
-Solo documentazione: il codice non esiste ancora. I comandi vanno aggiunti qui quando il progetto viene creato.
+Editor a simboli funzionante (v0.1). Le attività aperte sono in `LISTS.md`.
+
+| Comando | Cosa fa |
+| --- | --- |
+| `npm run dev` | Avvia l'app in sviluppo |
+| `npm run typecheck`, `npm run lint`, `npm test` | Controlli veloci |
+| `npm run e2e` | Compila e prova l'app nel browser, telefono e laptop (in locale usa Edge) |
+| `npm run build:single` | Crea `dist-single/index.html`, pagina unica per l'anteprima su claude.ai |
 
 ## Architettura
 

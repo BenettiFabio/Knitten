@@ -1,0 +1,135 @@
+import { COVERED, type Chart } from './chart'
+import { stitch } from './stitches'
+
+export interface Pattern {
+  id: string
+  name: string
+  group: 'Base e coste' | 'Rilievo' | 'Trine' | 'Trecce'
+  /** One repeat. */
+  chart: Chart
+}
+
+/** Expands ids into cells, adding the covered cells of wide stitches. */
+const cells = (ids: string[]) =>
+  ids.flatMap((id) => [id, ...Array<string>(stitch(id).width - 1).fill(COVERED)])
+
+const times = (n: number, id: string) => Array<string>(n).fill(id)
+
+/** Rows are listed bottom to top, each written left to right as seen on the chart. */
+const pattern = (id: string, name: string, group: Pattern['group'], rows: string[][]): Pattern => ({
+  id,
+  name,
+  group,
+  chart: { construction: 'flat', rows: rows.map(cells) },
+})
+
+const text = (...rows: string[]) => rows.map((r) => r.split(' '))
+
+/** Puts ids at given columns over a background row. */
+function overlay(background: string[], placed: Record<number, string>): string[] {
+  const out: string[] = []
+  for (let c = 0; c < background.length; ) {
+    const id = placed[c] ?? background[c]!
+    out.push(id)
+    c += stitch(id).width
+  }
+  return out
+}
+
+/** Follows each right-side row with a plain wrong-side row. */
+const withPlainRows = (rows: string[][]) => rows.flatMap((r) => [r, times(cells(r).length, 'k')])
+
+function reliefDiamonds() {
+  return Array.from({ length: 8 }, (_, r) => {
+    const offset = Math.min(r, 8 - r)
+    return overlay(times(8, 'k'), { [(4 - offset + 8) % 8]: 'p', [(4 + offset) % 8]: 'p' })
+  })
+}
+
+function laceZigzag() {
+  const bg = times(8, 'k')
+  return withPlainRows([
+    ...[5, 4, 3, 2].map((c) => overlay(bg, { [c]: 'yo', [c + 1]: 'k2tog' })),
+    ...[1, 2, 3, 4].map((c) => overlay(bg, { [c]: 'ssk', [c + 1]: 'yo' })),
+  ])
+}
+
+function laceDiamonds() {
+  const bg = times(10, 'k')
+  return withPlainRows([
+    ...[1, 2, 3].map((o) => overlay(bg, { [4 - o]: 'ssk', [5 - o]: 'yo', [5 + o]: 'yo', [6 + o]: 'k2tog' })),
+    ...[3, 2].map((o) => overlay(bg, { [5 - o]: 'yo', [6 - o]: 'k2tog', [4 + o]: 'ssk', [5 + o]: 'yo' })),
+    overlay(bg, { 4: 'yo', 5: 's2kp2', 6: 'yo' }),
+  ])
+}
+
+/** Two 2-stitch strands that part and meet again on a purl ground. */
+function aranDiamond() {
+  const strands = (left: number) => {
+    const row = times(12, 'p')
+    for (const c of [left, left + 1, 10 - left, 11 - left]) row[c] = 'k'
+    return row
+  }
+  const rows = [overlay(strands(4), { 4: '2/2 RC' }), strands(4)]
+  for (const left of [3, 2, 1]) {
+    rows.push(overlay(strands(left), { [left]: '2/1 LPC', [9 - left]: '2/1 RPC' }), strands(left))
+  }
+  for (const left of [2, 3, 4]) {
+    rows.push(overlay(strands(left), { [left - 1]: '2/1 RPC', [10 - left]: '2/1 LPC' }), strands(left))
+  }
+  return rows
+}
+
+/** Cable rows separated by plain rows, with two purl stitches on each side. */
+function cablePanel(width: number, rowsPerCross: number, crosses: string[][]) {
+  const edge = ['p', 'p']
+  const plain = [...edge, ...times(width, 'k'), ...edge]
+  return crosses.flatMap((ids) => [
+    plain,
+    plain,
+    [...edge, ...ids, ...edge],
+    ...Array.from({ length: rowsPerCross - 3 }, () => plain),
+  ])
+}
+
+export const LIBRARY: Pattern[] = [
+  pattern('stockinette', 'Maglia rasata', 'Base e coste', text('k', 'k')),
+  pattern('reverse', 'Rasata rovescia', 'Base e coste', text('p', 'p')),
+  pattern('garter', 'Legaccio', 'Base e coste', text('k', 'p')),
+  pattern('rib-1', 'Coste 1/1', 'Base e coste', text('k p', 'k p')),
+  pattern('rib-2', 'Coste 2/2', 'Base e coste', text('k k p p', 'k k p p')),
+  pattern('rib-twisted', 'Coste ritorte 1/1', 'Base e coste', text('ktbl p', 'ktbl p')),
+
+  pattern('seed', 'Grana di riso', 'Rilievo', text('k p', 'p k')),
+  pattern('double-seed', 'Grana di riso doppia', 'Rilievo', text('k p', 'k p', 'p k', 'p k')),
+  pattern('basket', 'Punto cesto', 'Rilievo', [
+    ...Array.from({ length: 4 }, () => [...times(4, 'k'), ...times(4, 'p')]),
+    ...Array.from({ length: 4 }, () => [...times(4, 'p'), ...times(4, 'k')]),
+  ]),
+  pattern('relief-diamonds', 'Rombi a rilievo', 'Rilievo', reliefDiamonds()),
+
+  pattern('eyelets', 'Fori semplici', 'Trine', withPlainRows(text('k k yo k2tog', 'yo k2tog k k'))),
+  pattern('zigzag', 'Zigzag traforato', 'Trine', laceZigzag()),
+  pattern('lace-diamonds', 'Rombi traforati', 'Trine', laceDiamonds()),
+  pattern('feather-fan', 'Onde (feather and fan)', 'Trine', [
+    times(18, 'k'),
+    times(18, 'k'),
+    [...times(3, 'k2tog'), ...Array.from({ length: 6 }, () => ['k', 'yo']).flat(), ...times(3, 'k2tog')],
+    times(18, 'p'),
+  ]),
+
+  pattern('cable-right', 'Treccia 2/2 a destra', 'Trecce', cablePanel(4, 4, [['2/2 RC']])),
+  pattern('cable-left', 'Treccia 2/2 a sinistra', 'Trecce', cablePanel(4, 4, [['2/2 LC']])),
+  pattern('cable-6-right', 'Treccia 3/3 a destra', 'Trecce', cablePanel(6, 8, [['3/3 RC']])),
+  pattern('cable-6-left', 'Treccia 3/3 a sinistra', 'Trecce', cablePanel(6, 8, [['3/3 LC']])),
+  pattern('cable-wave', 'Treccia a onda', 'Trecce', cablePanel(4, 4, [['2/2 RC'], ['2/2 LC']])),
+  pattern('horseshoe', 'Ferro di cavallo', 'Trecce', cablePanel(8, 4, [['2/2 RC', '2/2 LC']])),
+  pattern('honeycomb', "Nido d'ape", 'Trecce', cablePanel(8, 4, [['2/2 RC', '2/2 LC'], ['2/2 LC', '2/2 RC']])),
+  pattern('braid', 'Treccia a tre corde', 'Trecce', [
+    ['p', 'p', '2/2 RC', 'k', 'k', 'p', 'p'],
+    ['p', 'p', ...times(6, 'k'), 'p', 'p'],
+    ['p', 'p', 'k', 'k', '2/2 LC', 'p', 'p'],
+    ['p', 'p', ...times(6, 'k'), 'p', 'p'],
+  ]),
+  pattern('aran-diamond', 'Rombo aran', 'Trecce', aranDiamond()),
+]

@@ -1,0 +1,107 @@
+import { chartWidth, stitchesInRow, type Chart } from '../core/chart'
+import { drawGlyph, type SymbolStyle } from './glyphs'
+
+export const FONT = '"Nunito Variable", system-ui, sans-serif'
+
+export interface ChartTheme {
+  ink: string
+  paper: string
+  grid: string
+  gridStrong: string
+  alert: string
+}
+
+export const PRINT_THEME: ChartTheme = {
+  ink: '#2b0f20',
+  paper: '#ffffff',
+  grid: '#c9b8c1',
+  gridStrong: '#7d5f6f',
+  alert: '#b3261e',
+}
+
+export interface ChartDrawing {
+  cell: number
+  /** Position of the top-left cell. */
+  x: number
+  y: number
+  style: SymbolStyle
+  theme: ChartTheme
+  badRows?: Set<number>
+  /** Visible size, to skip what is off screen. */
+  viewport?: { width: number; height: number }
+}
+
+export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartDrawing) {
+  const { cell, x, y, theme, viewport } = d
+  const w = chartWidth(chart)
+  const h = chart.rows.length
+  const right = x + w * cell
+  const bottom = y + h * cell
+  const rowTop = (r: number) => y + (h - 1 - r) * cell
+  const visible = (top: number) => !viewport || (top + cell > 0 && top < viewport.height)
+
+  ctx.fillStyle = theme.paper
+  ctx.fillRect(x, y, w * cell, h * cell)
+
+  const lines = (every: (i: number) => boolean, color: string, width: number) => {
+    ctx.beginPath()
+    for (let c = 0; c <= w; c++) {
+      if (!every(c)) continue
+      const px = right - c * cell
+      ctx.moveTo(px, y)
+      ctx.lineTo(px, bottom)
+    }
+    for (let r = 0; r <= h; r++) {
+      if (!every(r)) continue
+      const py = bottom - r * cell
+      ctx.moveTo(x, py)
+      ctx.lineTo(right, py)
+    }
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  lines(() => true, theme.grid, 1)
+  lines((i) => i % 10 === 0, theme.gridStrong, 1.5)
+  // Symbols go over the grid, so a cable is not cut by the cell lines.
+  chart.rows.forEach((row, r) => {
+    const top = rowTop(r)
+    if (!visible(top)) return
+    for (const { col, stitch } of stitchesInRow(row)) {
+      const left = x + col * cell
+      if (viewport && (left > viewport.width || left + stitch.width * cell < 0)) continue
+      drawGlyph(ctx, stitch, left, top, cell, theme.ink, theme.paper, d.style, FONT)
+    }
+  })
+  ctx.strokeStyle = theme.gridStrong
+  ctx.lineWidth = 2
+  ctx.strokeRect(x, y, w * cell, h * cell)
+
+  const size = Math.max(9, Math.min(15, cell * 0.46))
+  const step = cell < 13 ? 5 : 1
+  ctx.textBaseline = 'middle'
+  chart.rows.forEach((_, r) => {
+    const n = r + 1
+    const top = rowTop(r)
+    const bad = d.badRows?.has(r)
+    if (!visible(top) || (n % step && n !== 1 && !bad)) return
+    const onRight = chart.construction === 'round' || r % 2 === 0
+    ctx.font = `${bad ? 800 : 600} ${size}px ${FONT}`
+    ctx.fillStyle = bad ? theme.alert : theme.ink
+    ctx.textAlign = onRight ? 'left' : 'right'
+    ctx.fillText(bad ? `${n} !` : `${n}`, onRight ? right + 7 : x - 7, top + cell / 2)
+    if (bad) {
+      ctx.globalAlpha = 0.13
+      ctx.fillRect(x, top, w * cell, cell)
+      ctx.globalAlpha = 1
+    }
+  })
+  ctx.font = `600 ${size}px ${FONT}`
+  ctx.fillStyle = theme.ink
+  ctx.textAlign = 'center'
+  const colStep = cell < 20 ? 5 : 1
+  for (let c = 1; c <= w; c++) {
+    if (c % colStep && c !== 1) continue
+    ctx.fillText(`${c}`, right - (c - 0.5) * cell, bottom + size * 0.95)
+  }
+}

@@ -62,3 +62,17 @@ Dove non c'è soluzione la zona viene evidenziata e lo schema resta invariato.
 ## D10. `personal-src/` fuori da git (2026-12-25)
 
 **Perché:** contiene immagini di altri autori e il repository sarà probabilmente pubblico.
+
+## D11. Il controllo confronta solo ferri consecutivi (2026-12-25)
+
+**Scelta:** `validate` verifica che ogni ferro usi le maglie del precedente, non che l'ultimo si riagganci al primo.
+**Perché:** un pezzo sagomato è valido anche se non si ripete. Per la libreria i test provano la ripetizione affiancando più copie.
+
+## D12. PDF come immagine su A4 (2026-12-25)
+
+**Scelta:** il PDF contiene lo stesso foglio del PNG.
+**Perché:** un solo disegno da mantenere. Riapri se le stampe di schemi grandi risultano poco nitide.
+
+## D13. Avvisi di `npm audit` su glob e minimatch (2026-12-25)
+
+Quattro avvisi moderati arrivano da `vite-plugin-pwa` (workbox-build). Riguardano solo la compilazione, non l'app pubblicata. La correzione proposta retrocede il plugin: si aspetta un aggiornamento.

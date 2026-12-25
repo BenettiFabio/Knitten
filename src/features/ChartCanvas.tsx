@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { chartWidth, fillRect, headOf, landingCol, placeStitch, validate, type Cell, type Chart } from '../core/chart'
+import { stitch } from '../core/stitches'
+import { drawChart } from '../render/chart'
+import { Icon } from '../ui/Icon'
+import { prepareCanvas, useSize } from '../ui/useSize'
+import { useChartTheme } from '../ui/useTheme'
+import { useStore } from './store'
+
+interface View {
+  cell: number
+  x: number
+  y: number
+}
+
+const LABELS = { x: 36, top: 12, bottom: 28 }
+const MIN_CELL = 6
+const MAX_CELL = 72
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+function fitView(chart: Chart, width: number, height: number): View {
+  const w = chartWidth(chart)
+  const h = chart.rows.length
+  const roomW = width - LABELS.x * 2
+  const roomH = height - LABELS.top - LABELS.bottom
+  const cell = clamp(Math.min(roomW / w, roomH / h), 18, 44)
+  // When it does not all fit, start from row 1, stitch 1.
+  const x = cell * w > roomW ? width - LABELS.x - cell * w : (width - cell * w) / 2
+  const y = cell * h > roomH ? height - LABELS.bottom - cell * h : LABELS.top + (roomH - cell * h) / 2
+  return { cell, x, y }
+}
+
+/** Keeps at least a corner of the chart in sight. */
+function keepVisible(v: View, chart: Chart, width: number, height: number): View {
+  const edge = 60
+  return {
+    ...v,
+    x: clamp(v.x, edge - chartWidth(chart) * v.cell, width - edge),
+    y: clamp(v.y, edge - chart.rows.length * v.cell, height - edge),
+  }
+}
+
+type Gesture =
+  | { kind: 'draw'; start: Cell; last: Cell }
+  | { kind: 'fill'; start: Cell }
+  | { kind: 'pan'; x: number; y: number }
+  | { kind: 'pinch'; distance: number; x: number; y: number }
+
+export function ChartCanvas() {
+  const box = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const size = useSize(box)
+  const theme = useChartTheme()
+  const chart = useStore((s) => s.project.chart)
+  const projectId = useStore((s) => s.project.id)
+  const { style, tool, stitchId } = useStore()
+  const [moved, setMoved] = useState<{ projectId: string; view: View } | null>(null)
+  const [cursor, setCursor] = useState<Cell | null>(null)
+  const [area, setArea] = useState<{ a: Cell; b: Cell } | null>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const gesture = useRef<Gesture | null>(null)
+
+  // Until the person pans or zooms, the chart stays fitted to the pane.
+  const view = useMemo(
+    () => (moved?.projectId === projectId ? moved.view : fitView(chart, size.width, size.height)),
+    [moved, projectId, chart, size],
+  )
+  const issues = useMemo(() => validate(chart), [chart])
+  const badRows = useMemo(() => new Set(issues.map((i) => i.row)), [issues])
+  const brush = tool === 'erase' ? 'k' : stitchId
+
+  const changeView = useCallback(
+    (next: View) => setMoved({ projectId, view: keepVisible(next, chart, size.width, size.height) }),
+    [projectId, chart, size],
+  )
+  const zoomAt = useCallback(
+    (from: View, factor: number, px: number, py: number, dx = 0, dy = 0) => {
+      const cell = clamp(from.cell * factor, MIN_CELL, MAX_CELL)
+      const k = cell / from.cell
+      changeView({ cell, x: px - (px - from.x) * k + dx, y: py - (py - from.y) * k + dy })
+    },
+    [changeView],
+  )
+
+  useEffect(() => {
+    if (!canvas.current || !size.width) return
+    const { ctx } = prepareCanvas(canvas.current, size.width, size.height)
+    drawChart(ctx, chart, { ...view, style, theme, badRows, viewport: size })
+    const outline = (a: Cell, b: Cell) => {
+      const left = view.x + Math.min(a.col, b.col) * view.cell
+      const top = view.y + (chart.rows.length - 1 - Math.max(a.row, b.row)) * view.cell
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent')
+      ctx.lineWidth = 3
+      ctx.strokeRect(left, top, (Math.abs(a.col - b.col) + 1) * view.cell, (Math.abs(a.row - b.row) + 1) * view.cell)
+    }
+    if (area) outline(area.a, area.b)
+    else if (cursor && tool !== 'move' && cursor.row < chart.rows.length) {
+      const col = landingCol(chartWidth(chart), brush, cursor.col)
+      if (col !== null) outline({ row: cursor.row, col }, { row: cursor.row, col: col + stitch(brush).width - 1 })
+    }
+  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush])
+
+  // Wheel needs a non-passive listener to stop the page from zooming.
+  useEffect(() => {
+    const el = canvas.current!
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      if (e.ctrlKey || e.metaKey) zoomAt(view, Math.exp(-e.deltaY * 0.004), e.offsetX, e.offsetY)
+      else changeView({ ...view, x: view.x - (e.shiftKey ? e.deltaY : e.deltaX), y: view.y - (e.shiftKey ? 0 : e.deltaY) })
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [view, zoomAt, changeView])
+
+  const cellAt = (x: number, y: number, clamped = false): Cell | null => {
+    const w = chartWidth(chart)
+    const h = chart.rows.length
+    const col = Math.floor((x - view.x) / view.cell)
+    const row = h - 1 - Math.floor((y - view.y) / view.cell)
+    if (clamped) return { row: clamp(row, 0, h - 1), col: clamp(col, 0, w - 1) }
+    return col >= 0 && col < w && row >= 0 && row < h ? { row, col } : null
+  }
+  const local = (e: PointerEvent) => {
+    const r = canvas.current!.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+  const pinchState = () => {
+    const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }]
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+
+  /** Paints from one cell to the next without gaps, keeping wide stitches aligned to where the drag began. */
+  const paint = (start: Cell, from: Cell, to: Cell) => {
+    const w = stitch(brush).width
+    const steps = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row), 1)
+    useStore.getState().strokeEdit((c) => {
+      let next = c
+      for (let i = 0; i <= steps; i++) {
+        const row = Math.round(from.row + ((to.row - from.row) * i) / steps)
+        const raw = Math.round(from.col + ((to.col - from.col) * i) / steps)
+        const col = start.col + Math.floor((raw - start.col) / w) * w
+        const dragged = col !== start.col || row !== start.row
+        if (w > 1 && dragged && (col < 0 || col + w > chartWidth(c))) continue
+        next = placeStitch(next, row, col, brush)
+      }
+      return next
+    })
+  }
+
+  const onPointerDown = (e: PointerEvent) => {
+    const p = local(e)
+    canvas.current!.setPointerCapture(e.pointerId)
+    pointers.current.set(e.pointerId, p)
+    if (pointers.current.size === 2) {
+      // The first finger may have started drawing: a pinch is never an edit.
+      useStore.getState().cancelStroke()
+      setArea(null)
+      gesture.current = { kind: 'pinch', ...pinchState() }
+      return
+    }
+    if (pointers.current.size > 2) return
+    const cell = cellAt(p.x, p.y)
+    if (tool === 'move' || e.button === 1 || !cell) {
+      gesture.current = { kind: 'pan', ...p }
+    } else if (e.button === 0) {
+      setCursor(cell)
+      if (tool === 'fill') {
+        gesture.current = { kind: 'fill', start: cell }
+        setArea({ a: cell, b: cell })
+      } else {
+        useStore.getState().beginStroke()
+        const start = { row: cell.row, col: landingCol(chartWidth(chart), brush, cell.col) ?? cell.col }
+        gesture.current = { kind: 'draw', start, last: cell }
+        paint(start, start, start)
+      }
+    }
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    const p = local(e)
+    if (!pointers.current.has(e.pointerId)) {
+      if (e.pointerType === 'mouse') setCursor(cellAt(p.x, p.y))
+      return
+    }
+    pointers.current.set(e.pointerId, p)
+    const g = gesture.current
+    if (g?.kind === 'pinch' && pointers.current.size >= 2) {
+      const now = pinchState()
+      zoomAt(view, now.distance / g.distance, g.x, g.y, now.x - g.x, now.y - g.y)
+      gesture.current = { kind: 'pinch', ...now }
+    } else if (g?.kind === 'pan') {
+      changeView({ ...view, x: view.x + p.x - g.x, y: view.y + p.y - g.y })
+      gesture.current = { kind: 'pan', ...p }
+    } else if (g?.kind === 'fill') {
+      setArea({ a: g.start, b: cellAt(p.x, p.y, true)! })
+    } else if (g?.kind === 'draw') {
+      const cell = cellAt(p.x, p.y)
+      if (!cell || (cell.row === g.last.row && cell.col === g.last.col)) return
+      setCursor(cell)
+      paint(g.start, g.last, cell)
+      g.last = cell
+    }
+  }
+
+  const finish = (e: PointerEvent, cancelled: boolean) => {
+    if (!pointers.current.delete(e.pointerId)) return
+    const g = gesture.current
+    const store = useStore.getState()
+    if (g?.kind === 'draw') {
+      if (cancelled) store.cancelStroke()
+      else store.endStroke()
+    }
+    if (g?.kind === 'fill') {
+      const p = local(e)
+      const end = cellAt(p.x, p.y, true)!
+      if (!cancelled) store.edit((c) => fillRect(c, g.start, end, stitchId))
+      setArea(null)
+    }
+    // Lifting one finger of a pinch must not start drawing with the other.
+    gesture.current = null
+    if (e.pointerType !== 'mouse') setCursor(null)
+  }
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]
+    const here = cursor ?? { row: 0, col: chartWidth(chart) - 1 }
+    if (step) {
+      e.preventDefault()
+      setCursor(
+        cursor
+          ? {
+              row: clamp(here.row + step[0]!, 0, chart.rows.length - 1),
+              col: clamp(here.col + step[1]!, 0, chartWidth(chart) - 1),
+            }
+          : here,
+      )
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      useStore.getState().edit((c) => placeStitch(c, here.row, here.col, brush))
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      useStore.getState().edit((c) => placeStitch(c, here.row, here.col, 'k'))
+    }
+  }
+
+  const cursorRow = cursor && chart.rows[cursor.row]
+  const described =
+    cursorRow && cursor.col < cursorRow.length
+      ? `Ferro ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}`
+      : ''
+  const zoomCentre = (factor: number) => zoomAt(view, factor, size.width / 2, size.height / 2)
+
+  return (
+    <section className="chart-pane" aria-label="Schema">
+      <div className="chart-box" ref={box}>
+        <canvas
+          ref={canvas}
+          className={`tool-${tool}`}
+          tabIndex={0}
+          role="application"
+          aria-label="Griglia dello schema. Frecce per spostarti, Invio per mettere il punto scelto, Canc per tornare al diritto."
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => finish(e, false)}
+          onPointerCancel={(e) => finish(e, true)}
+          onPointerLeave={() => !pointers.current.size && setCursor(null)}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      <div className={issues.length ? 'status has-issues' : 'status'}>
+        <p role="status">
+          {issues.length ? (
+            <>
+              <strong>Ferro {issues[0]!.row + 1}.</strong> {issues[0]!.message}
+              {issues.length > 1 && ` (${issues.length - 1} ${issues.length === 2 ? 'altro avviso' : 'altri avvisi'})`}
+            </>
+          ) : (
+            'Tutti i ferri tornano: lo schema si può lavorare.'
+          )}
+        </p>
+        <div className="zoom" role="group" aria-label="Zoom dello schema">
+          <button className="icon-button" onClick={() => zoomCentre(1.3)} aria-label="Ingrandisci schema">
+            <Icon name="plus" />
+          </button>
+          <button className="icon-button" onClick={() => zoomCentre(1 / 1.3)} aria-label="Rimpicciolisci schema">
+            <Icon name="minus" />
+          </button>
+          <button className="icon-button" onClick={() => setMoved(null)} aria-label="Adatta allo schermo">
+            <Icon name="fit" />
+          </button>
+        </div>
+      </div>
+      <p className="visually-hidden" aria-live="polite">
+        {described}
+      </p>
+    </section>
+  )
+}
