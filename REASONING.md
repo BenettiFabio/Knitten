@@ -167,3 +167,7 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 **Scelta:** la foto non viene caricata da nessuna parte. I colori si raggruppano per somiglianza percepita (OKLab, k-means con partenza fissa: stessa foto, stessi fili); ogni maglia prende il colore più presente nella sua area, poi si tolgono le maglie isolate.
 **Proporzioni:** dal campione del progetto se c'è, altrimenti da quelle del tessuto disegnato.
 **Aggiunta a uno schema:** passa dal normale incolla. Il colore più presente diventa il filo di base dello schema aperto.
+
+## D32. Figure ridisegnate, foto mai pubblicate (2026-12-26)
+
+**Scelta:** i mici sono disegnati a mano dalle foto private, la ranocchia è una versione nostra di quella vista su un altro sito. Le immagini di partenza restano in `personal-src/`, fuori da git.

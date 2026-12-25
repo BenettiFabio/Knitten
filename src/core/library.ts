@@ -237,8 +237,11 @@ export const LIBRARY: Pattern[] = [
   pattern('aran-diamond', 'Rombo aran', 'Trecce', aranDiamond()),
 
   jacquard('cats', 'Gattini', '#e9dfcd', cats()),
+  jacquard('tuxedo', 'Micio bianco e nero', '#d4708f', stamp(createChart(27, 32), 'cat-tuxedo', 3, 2)),
+  jacquard('black-cat', 'Micio nero', '#d9a02c', stamp(createChart(24, 36), 'cat-black', 2, 2)),
   jacquard('faces', 'Musetti e zampette', '#d4708f', facesAndPaws()),
   jacquard('frogs', 'Ranocchie', '#e9dfcd', stamp(stamp(bands(plainChart(30, 20, ['#4f7d4a', '#23707a']), { 0: 2, 1: 2 }), 'frog-sitting', 3, 1), 'frog-face', 4, 15)),
+  jacquard('frog-above', "Ranocchie dall'alto", '#e4d2b0', stamp(createChart(21, 18), 'frog-above', 2, 2)),
   jacquard('mice', 'Topolini', '#d9a02c', stamp(stamp(plainChart(20, 26, ['#5a5660']), 'mouse', 2, 1), 'mouse', 15, 1, 1, true)),
   jacquard('snails', 'Lumache', '#7d9a78', stamp(bands(plainChart(18, 16, ['#e9dfcd']), { 0: 1, 15: 1 }), 'snail', 2, 1)),
   jacquard('fishes', 'Pesciolini', '#23707a', stamp(stamp(plainChart(14, 20, ['#f7f4ef']), 'fish', 2, 1), 'fish', 12, 1, 1, true)),

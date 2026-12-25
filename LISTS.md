@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.3 alla destinataria. L'uncinetto aspetta.**
+**Adesso: far provare la v1.3.1 alla destinataria. L'uncinetto aspetta.**
 
 ## Da fare con Fabio
 
@@ -85,6 +85,10 @@ Dalle prime prove di Fabio sul telefono.
 
 - [x] 21 schemi nuovi: coste, rilievi, trine, trecce e jacquard con le figure nuove
 - [ ] Farli controllare a chi lavora a maglia, soprattutto le trine
+
+## v1.3.1 I suoi mici: fatta
+
+- [x] Micio bianco e nero, micio nero e ranocchia dall'alto, come figure e come schemi
 
 ## v2.0 Uncinetto (più avanti)
 
