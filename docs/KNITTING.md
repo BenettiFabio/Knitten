@@ -1,51 +1,51 @@
 # Maglia ai ferri: simboli, lavorazioni, schemi di base
 
-Fonte principale: [Craft Yarn Council](https://www.craftyarncouncil.com/standards/knit-chart-symbols) (CYC). Le voci con * vengono da altre fonti o dalla legenda in `personal-src/`.
+Fonte principale: [Craft Yarn Council](https://www.craftyarncouncil.com/standards/knit-chart-symbols) (CYC). Le voci con \* vengono da altre fonti o dalla legenda in `personal-src/`.
 I nomi italiani sono proposte per l'interfaccia, da far rivedere alla destinataria: in Italia le abbreviazioni variano da autore ad autore.
 
 `Prende` e `crea` sono `consumes` e `produces` del modello. "Sul rovescio" è ciò che si lavora nei ferri di ritorno per ottenere lo stesso aspetto sul diritto.
 
 ## Punti singoli
 
-| Sigla | Nome italiano | Sul rovescio | Prende | Crea | v1 |
-| --- | --- | --- | --- | --- | --- |
-| k | Diritto | p | 1 | 1 | sì |
-| p | Rovescio | k | 1 | 1 | sì |
-| yo | Gettato | yo | 0 | 1 | sì |
-| k1 tbl | Diritto ritorto | p1 tbl | 1 | 1 | sì |
-| p1 tbl | Rovescio ritorto | k1 tbl | 1 | 1 | sì |
-| sl wyb | Passata, filo dietro | sl wyf | 1 | 1 | sì |
-| sl wyf | Passata, filo davanti | sl wyb | 1 | 1 | sì |
-| k1 wrap x2 | Maglia allungata, filo doppio | | 1 | 1 | |
-| bobble | Nocciolina | | 1 | 1 | sì |
-| bead * | Perlina | | 1 | 1 | |
-| no stitch | Nessuna maglia | | 0 | 0 | sì |
+| Sigla      | Nome italiano                 | Sul rovescio | Prende | Crea | v1  |
+| ---------- | ----------------------------- | ------------ | ------ | ---- | --- |
+| k          | Diritto                       | p            | 1      | 1    | sì  |
+| p          | Rovescio                      | k            | 1      | 1    | sì  |
+| yo         | Gettato                       | yo           | 0      | 1    | sì  |
+| k1 tbl     | Diritto ritorto               | p1 tbl       | 1      | 1    | sì  |
+| p1 tbl     | Rovescio ritorto              | k1 tbl       | 1      | 1    | sì  |
+| sl wyb     | Passata, filo dietro          | sl wyf       | 1      | 1    | sì  |
+| sl wyf     | Passata, filo davanti         | sl wyb       | 1      | 1    | sì  |
+| k1 wrap x2 | Maglia allungata, filo doppio |              | 1      | 1    |     |
+| bobble     | Nocciolina                    |              | 1      | 1    | sì  |
+| bead \*    | Perlina                       |              | 1      | 1    |     |
+| no stitch  | Nessuna maglia                |              | 0      | 0    | sì  |
 
 ## Diminuzioni
 
-| Sigla | Nome italiano | Pende a | Sul rovescio | Prende | Crea | v1 |
-| --- | --- | --- | --- | --- | --- | --- |
-| k2tog | 2 insieme a diritto | destra | p2tog | 2 | 1 | sì |
-| ssk | Accavallata semplice (2 insieme a sinistra) | sinistra | ssp | 2 | 1 | sì |
-| p2tog | 2 insieme a rovescio | destra | k2tog | 2 | 1 | sì |
-| ssp | 2 insieme a rovescio ritorto | sinistra | ssk | 2 | 1 | sì |
-| k3tog | 3 insieme a diritto | destra | p3tog | 3 | 1 | sì |
-| sk2p / sssk | Accavallata doppia | sinistra | sssp | 3 | 1 | sì |
-| s2kp2 | Accavallata doppia centrale | centro | sspp2 | 3 | 1 | sì |
-| p3tog | 3 insieme a rovescio | destra | k3tog | 3 | 1 | sì |
-| sssp | 3 insieme a rovescio, a sinistra | sinistra | sssk | 3 | 1 | |
-| dec 4-to-1 | 4 in 1 | destra, sinistra, centro | | 4 | 1 | |
-| dec 5-to-1 | 5 in 1 | | | 5 | 1 | |
+| Sigla       | Nome italiano                               | Pende a                  | Sul rovescio | Prende | Crea | v1  |
+| ----------- | ------------------------------------------- | ------------------------ | ------------ | ------ | ---- | --- |
+| k2tog       | 2 insieme a diritto                         | destra                   | p2tog        | 2      | 1    | sì  |
+| ssk         | Accavallata semplice (2 insieme a sinistra) | sinistra                 | ssp          | 2      | 1    | sì  |
+| p2tog       | 2 insieme a rovescio                        | destra                   | k2tog        | 2      | 1    | sì  |
+| ssp         | 2 insieme a rovescio ritorto                | sinistra                 | ssk          | 2      | 1    | sì  |
+| k3tog       | 3 insieme a diritto                         | destra                   | p3tog        | 3      | 1    | sì  |
+| sk2p / sssk | Accavallata doppia                          | sinistra                 | sssp         | 3      | 1    | sì  |
+| s2kp2       | Accavallata doppia centrale                 | centro                   | sspp2        | 3      | 1    | sì  |
+| p3tog       | 3 insieme a rovescio                        | destra                   | k3tog        | 3      | 1    | sì  |
+| sssp        | 3 insieme a rovescio, a sinistra            | sinistra                 | sssk         | 3      | 1    |     |
+| dec 4-to-1  | 4 in 1                                      | destra, sinistra, centro |              | 4      | 1    |     |
+| dec 5-to-1  | 5 in 1                                      |                          |              | 5      | 1    |     |
 
 ## Aumenti
 
-| Sigla | Nome italiano | Prende | Crea | v1 |
-| --- | --- | --- | --- | --- |
-| k1fb | Diritto davanti e dietro | 1 | 2 | sì |
-| M1R, M1L | Aumento intercalare destro, sinistro | 0 | 1 | sì |
-| M1 purlwise | Aumento intercalare a rovescio | 0 | 1 | sì |
-| lifted inc R, L | Aumento sollevato destro, sinistro | da definire | da definire | |
-| inc 1-to-3, 1-to-4, 1-to-5 | Da 1 maglia 3, 4, 5 | 1 | 3, 4, 5 | |
+| Sigla                      | Nome italiano                        | Prende      | Crea        | v1  |
+| -------------------------- | ------------------------------------ | ----------- | ----------- | --- |
+| k1fb                       | Diritto davanti e dietro             | 1           | 2           | sì  |
+| M1R, M1L                   | Aumento intercalare destro, sinistro | 0           | 1           | sì  |
+| M1 purlwise                | Aumento intercalare a rovescio       | 0           | 1           | sì  |
+| lifted inc R, L            | Aumento sollevato destro, sinistro   | da definire | da definire |     |
+| inc 1-to-3, 1-to-4, 1-to-5 | Da 1 maglia 3, 4, 5                  | 1           | 3, 4, 5     |     |
 
 Per gli aumenti sollevati va deciso se il simbolo comprende la maglia di base.
 
@@ -57,69 +57,69 @@ Nome `A/B` più direzione. Le maglie totali non cambiano.
 - **LC** (incrocio a sinistra): maglie in sospeso **davanti**, la corda davanti pende a sinistra.
 - **RPC / LPC**: come sopra, ma le maglie che passano dietro sono lavorate a rovescio.
 
-| Celle | Incroci CYC | v1 |
-| --- | --- | --- |
-| 2 | 1/1 RC, LC, RPC, LPC | sì |
-| 3 | 2/1 RC, LC, RPC, LPC | sì |
-| 4 | 2/2 RC, LC, RPC, LPC | sì |
-| 5 | 2/1/2 RPC, LPC | |
-| 6 * | 3/3 RC, LC | sì |
+| Celle | Incroci CYC          | v1  |
+| ----- | -------------------- | --- |
+| 2     | 1/1 RC, LC, RPC, LPC | sì  |
+| 3     | 2/1 RC, LC, RPC, LPC | sì  |
+| 4     | 2/2 RC, LC, RPC, LPC | sì  |
+| 5     | 2/1/2 RPC, LPC       |     |
+| 6 \*  | 3/3 RC, LC           | sì  |
 
 Il motore deve generare gli incroci da parametri (corda davanti, corda dietro, direzione, rovescio), non da un elenco fisso. In piano gli incroci si lavorano di norma sui ferri diritti: segnalare quelli sui ferri di ritorno.
 
 ## Altri simboli
 
-Avvio, chiusura e maglia rimasta dopo la chiusura (CYC). Rimandati *: nupp, maglia pescata sotto, smock, brioche, ferri accorciati.
+Avvio, chiusura e maglia rimasta dopo la chiusura (CYC). Rimandati \*: nupp, maglia pescata sotto, smock, brioche, ferri accorciati.
 
 ## Convenzioni grafiche
 
-| Punto | CYC | Alternativa |
-| --- | --- | --- |
-| Diritto | Cella vuota | Linea verticale (giapponese) |
-| Rovescio | Punto | Trattino (giapponese) |
+| Punto    | CYC         | Alternativa                  |
+| -------- | ----------- | ---------------------------- |
+| Diritto  | Cella vuota | Linea verticale (giapponese) |
+| Rovescio | Punto       | Trattino (giapponese)        |
 
 I simboli non sono universali: ogni schema esportato deve avere la propria legenda.
 
 ## Tipi di lavorazione
 
-| Tipo | Contenuto | Fase |
-| --- | --- | --- |
-| Diritto e rovescio | Coste, grane, cesti, motivi a rilievo | v1 |
-| Trina | Gettati e diminuzioni | v1 |
-| Trecce e aran | Incroci, corde in movimento | v1 |
-| Punti ritorti | Maglie ritorte, spesso con incroci 1/1 | v1 |
-| Punti passati e texture | Maglie passate, noccioline | v1 parziale |
-| Colore | Jacquard, fair isle, intarsio | v2 |
+| Tipo                                   | Contenuto                                      | Fase        |
+| -------------------------------------- | ---------------------------------------------- | ----------- |
+| Diritto e rovescio                     | Coste, grane, cesti, motivi a rilievo          | v1          |
+| Trina                                  | Gettati e diminuzioni                          | v1          |
+| Trecce e aran                          | Incroci, corde in movimento                    | v1          |
+| Punti ritorti                          | Maglie ritorte, spesso con incroci 1/1         | v1          |
+| Punti passati e texture                | Maglie passate, noccioline                     | v1 parziale |
+| Colore                                 | Jacquard, fair isle, intarsio                  | v2          |
 | Brioche, double face, ferri accorciati | Tecniche che richiedono estensioni del modello | da valutare |
 
 ## Schemi fondamentali da includere
 
 Selezione editoriale di classici: nessuna fonte trovata li classifica per popolarità. Le ripetizioni sono indicative e di alcuni punti esistono varianti. Ogni schema va controllato con una fonte e superare il test di lavorabilità prima di entrare nell'app.
 
-| Schema | Tipo | Maglie x ferri |
-| --- | --- | --- |
-| Maglia rasata | Base | 1 x 2 |
-| Rasata rovescia | Base | 1 x 2 |
-| Legaccio | Base | 1 x 2 |
-| Coste 1/1 | Coste | 2 x 2 |
-| Coste 2/2 | Coste | 4 x 2 |
-| Coste ritorte 1/1 | Coste | 2 x 2 |
-| Grana di riso | Texture | 2 x 2 |
-| Grana di riso doppia | Texture | 2 x 4 |
-| Punto cesto | Texture | 8 x 8 |
-| Rombi a rilievo | Texture | da definire |
-| Trina a fori semplici | Trina | da definire |
-| Feather and fan (onde) | Trina | 18 x 4 |
-| Zigzag traforato | Trina | da definire |
-| Rombi traforati | Trina | da definire |
-| Foglie traforate | Trina | da definire |
-| Treccia 2/2 a destra e a sinistra | Trecce | 4 + bordi |
-| Treccia 3/3 a destra e a sinistra | Trecce | 6 + bordi |
-| Treccia a onda | Trecce | da definire |
-| Treccia intrecciata a tre corde | Trecce | da definire |
-| Ferro di cavallo | Trecce | da definire |
-| Nido d'ape | Trecce | da definire |
-| Rombo aran | Trecce | da definire |
+| Schema                            | Tipo    | Maglie x ferri |
+| --------------------------------- | ------- | -------------- |
+| Maglia rasata                     | Base    | 1 x 2          |
+| Rasata rovescia                   | Base    | 1 x 2          |
+| Legaccio                          | Base    | 1 x 2          |
+| Coste 1/1                         | Coste   | 2 x 2          |
+| Coste 2/2                         | Coste   | 4 x 2          |
+| Coste ritorte 1/1                 | Coste   | 2 x 2          |
+| Grana di riso                     | Texture | 2 x 2          |
+| Grana di riso doppia              | Texture | 2 x 4          |
+| Punto cesto                       | Texture | 8 x 8          |
+| Rombi a rilievo                   | Texture | da definire    |
+| Trina a fori semplici             | Trina   | da definire    |
+| Feather and fan (onde)            | Trina   | 18 x 4         |
+| Zigzag traforato                  | Trina   | da definire    |
+| Rombi traforati                   | Trina   | da definire    |
+| Foglie traforate                  | Trina   | da definire    |
+| Treccia 2/2 a destra e a sinistra | Trecce  | 4 + bordi      |
+| Treccia 3/3 a destra e a sinistra | Trecce  | 6 + bordi      |
+| Treccia a onda                    | Trecce  | da definire    |
+| Treccia intrecciata a tre corde   | Trecce  | da definire    |
+| Ferro di cavallo                  | Trecce  | da definire    |
+| Nido d'ape                        | Trecce  | da definire    |
+| Rombo aran                        | Trecce  | da definire    |
 
 I nomi delle grane sono ambigui: "moss" e "seed" indicano punti diversi o lo stesso punto a seconda della fonte.
 
