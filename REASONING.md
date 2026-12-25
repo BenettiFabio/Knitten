@@ -171,3 +171,27 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 ## D32. Figure ridisegnate, foto mai pubblicate (2026-12-26)
 
 **Scelta:** i mici sono disegnati a mano dalle foto private, la ranocchia è una versione nostra di quella vista su un altro sito. Le immagini di partenza restano in `personal-src/`, fuori da git.
+
+## D33. Il PDF fa parte del file principale (2026-12-26)
+
+**Problema:** jsPDF si caricava solo al momento del download. Dopo una pubblicazione, chi aveva l'app aperta cercava un file non più sul sito e il PDF falliva fino alla riapertura. Riprodotto.
+**Scelta:** è incluso nel file principale: circa 130 KB in più, già scaricati comunque per l'uso offline. Un test scarica tutto con la rete spenta.
+**Memoria:** il foglio ha un massimo di 10 milioni di pixel (`SHEET_PIXELS`), è lo stesso per anteprima e file, e se il telefono lo rifiuta si riprova con un quarto. Nel PDF entra come JPEG, perché un PNG verrebbe decompresso in memoria.
+
+## D34. Sfondo tolto a tocchi, senza intelligenza artificiale (2026-12-26)
+
+**Scelta:** un tocco toglie la zona collegata di colore simile, più quello che sta sotto il dito; la soglia si regola. Lo sfondo diventa il filo di base.
+**Perché:** funziona offline, senza scaricare modelli, ed è correggibile a mano.
+**Colori presi:** restano identici, contano doppio nella scelta della maglia e non vengono tolti come maglie isolate. Si sommano a quelli trovati, fino a 12 fili.
+
+## D35. Lana stimata dal peso del campione (2026-12-26)
+
+**Scelta:** peso per maglia dal campione, più il 10%. Nei ferri a più colori il filo portato dietro conta 0,3 maglie per maglia (`FLOAT`): è una nostra approssimazione, da verificare con un lavoro vero.
+**Scartato:** ricavarla dai metri in etichetta, perché dipende troppo dal punto e dalla mano.
+
+## D36. Capi semplici, ricalcolati dallo schema (2026-12-26)
+
+**Scelta:** rettangolo, cappello a 8 spicchi, maglione a spalla scesa in quattro pezzi. Si salvano solo le misure; maglie e istruzioni si ricalcolano sempre.
+**Ripetizioni:** se con meno di 2 cm di differenza ci sta un numero intero di motivi si arrotonda, altrimenti si centra il motivo.
+**Misure proposte:** indicative e scritte da noi, non prese da una tabella ufficiale.
+**Dove:** nella finestra Misure, insieme a campione, lana e note, che prima stava in Imposta. Nella ricetta sono campi facoltativi: `schemaVersion` non cambia.

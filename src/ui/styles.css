@@ -46,7 +46,7 @@ h2 { font-size: 28px; }
 h3 { font-size: 20px; }
 p { margin: 0; }
 canvas { display: block; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: 0.4; cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -70,7 +70,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   text-overflow: ellipsis;
 }
 .name:hover, .name:focus { background: var(--berry-soft); }
-.top nav { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; width: 100%; }
+.top nav { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; width: 100%; }
 .top nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px; border-radius: 10px; font-size: 14px; font-weight: 700; }
 .top nav button:hover, .top .icon-button:hover:enabled { background: var(--berry-soft); }
 .save-warning { padding: 8px 16px; background: var(--alert-ground); color: var(--alert); font-weight: 700; }
@@ -160,13 +160,33 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .yarn-key i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--grid-strong); }
 .instructions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; line-height: 1.4; }
 .notice { padding: 10px 14px; background: var(--ground); font-weight: 700; }
-.pieces { display: grid; gap: 4px; }
+.measures { display: grid; gap: 28px; max-width: 680px; }
+.measures .stepper span { flex: 0 1 190px; line-height: 1.2; }
+.measures textarea { width: 100%; padding: 10px 12px; border: 2px solid var(--grid-strong); border-radius: 10px; background: var(--paper); resize: vertical; }
+.secondary[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.piece { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.piece > div { flex: 1 1 300px; }
+.piece h4 { margin: 0; font: 600 18px var(--display); }
+.piece small { font: 600 15px var(--body); color: var(--muted); }
+.piece ol { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 24px; }
+.outline { flex: none; overflow: visible; }
+.outline polygon { fill: var(--ground); stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.needs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.needs li { display: flex; align-items: center; gap: 10px; }
+.needs i { width: 28px; height: 28px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--grid-strong); }
 
 .photo { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 12px; align-items: start; }
 .photo figure { margin: 0; }
 .photo canvas { max-width: 100%; height: auto; border-radius: 6px; }
 .photo figcaption { padding-top: 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .photo-source { touch-action: none; cursor: grab; }
+.photo-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 612px; }
+.photo-tools button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-height: 56px; padding: 6px 2px; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.15; }
+.photo-tools button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.grounds { display: flex; flex-wrap: wrap; gap: 8px; }
+.grounds button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--grid-strong); color: #fff; }
+.grounds button[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.grounds .icon { padding: 3px; border-radius: 50%; background: #0009; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .slider { display: grid; gap: 4px; max-width: 420px; font-weight: 700; }
@@ -218,7 +238,6 @@ fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px
 fieldset input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 @media (max-width: 420px) {
-  .top nav { grid-template-columns: repeat(5, auto); }
   .top nav button { flex-direction: column; gap: 0; padding: 0; font-size: 13px; line-height: 1.2; }
   .fabric-view .icon-button { width: 40px; }
 }

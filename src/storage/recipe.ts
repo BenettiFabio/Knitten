@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { COLOR_LIMIT, COVERED, isColorwork, MAX_SIZE, type Chart } from '../core/chart'
+import { GARMENTS, type GarmentKind, type Plan } from '../core/garment'
+import type { Swatch } from '../core/yarn'
 import { GAUGE_LIMIT, type Gauge } from '../core/gauge'
 import type { Progress } from '../core/progress'
 import { isStitchId, stitch } from '../core/stitches'
@@ -11,6 +13,11 @@ export interface Project {
   updatedAt: number
   chart: Chart
   gauge?: Gauge
+  /** What is being made, with its measures. */
+  plan?: Plan
+  /** The weighed swatch, to estimate the yarn. */
+  yarn?: Swatch
+  notes?: string
   /** Row reached while knitting. Stays on the device, it is not part of the recipe. */
   progress?: Progress
 }
@@ -35,6 +42,8 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i)
 
 const perTen = z.number().min(1).max(GAUGE_LIMIT)
 
+const size = z.number().min(1).max(999)
+
 const recipeSchema = z.object({
   format: z.literal('knitting-project'),
   schemaVersion: z.union([z.literal(1), z.literal(2)]),
@@ -52,6 +61,9 @@ const recipeSchema = z.object({
   colors: z.array(z.array(z.number().int().min(0))).optional(),
   /** Stitches and rows in 10 cm. Older versions of the app ignore it. */
   gauge: z.object({ stitches: perTen, rows: perTen }).optional(),
+  plan: z.object({ kind: z.enum(Object.keys(GARMENTS) as [GarmentKind, ...GarmentKind[]]), sizes: z.record(z.string().max(20), z.number().min(0).max(999)) }).optional(),
+  yarn: z.object({ width: size, height: size, grams: size, ball: size }).optional(),
+  notes: z.string().max(2000).optional(),
   /** The part to repeat, in cells. */
   repeat: z.object({ row: z.number().int().min(0), col: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) }).optional(),
 }).refine(
@@ -62,12 +74,20 @@ const recipeSchema = z.object({
 
 const lines = (rows: unknown[]) => rows.map((r) => `    ${JSON.stringify(r)}`).join(',\n')
 
+/** What goes with the chart, only if present. */
+const details = ({ gauge, plan, yarn, notes }: Pick<Project, 'gauge' | 'plan' | 'yarn' | 'notes'>) => ({
+  ...(gauge && { gauge }),
+  ...(plan && { plan }),
+  ...(yarn && { yarn }),
+  ...(notes && { notes }),
+})
+
 export function toRecipe(p: Project): string {
   const { rows, colors, accents = [], construction, repeat } = p.chart
   // Single-colour recipes stay readable by the first version of the app.
   const colored = isColorwork(p.chart) || accents.length > 0
   const head = JSON.stringify(
-    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }), ...(p.gauge && { gauge: p.gauge }) },
+    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }), ...details(p) },
     null,
     2,
   )
@@ -78,7 +98,7 @@ export function toRecipe(p: Project): string {
 
 export class RecipeError extends Error {}
 
-export type Recipe = Pick<Project, 'name' | 'color' | 'chart' | 'gauge'>
+export type Recipe = Pick<Project, 'name' | 'color' | 'chart' | 'gauge' | 'plan' | 'yarn' | 'notes'>
 
 export function parseFile(text: string): unknown {
   try {
@@ -98,6 +118,6 @@ export function readRecipe(data: unknown): Recipe {
   }
   const parsed = recipeSchema.safeParse(data)
   if (!parsed.success) throw new RecipeError('La ricetta è incompleta o contiene punti che questa app non conosce.')
-  const { name, yarnColor, construction, rows, colors, accents, repeat, gauge } = parsed.data
-  return { name: name.trim() || 'Senza nome', color: yarnColor, ...(gauge && { gauge }), chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
+  const { name, yarnColor, construction, rows, colors, accents, repeat } = parsed.data
+  return { name: name.trim() || 'Senza nome', color: yarnColor, ...details(parsed.data), chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
 }

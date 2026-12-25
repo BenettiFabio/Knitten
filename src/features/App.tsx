@@ -3,11 +3,12 @@ import { Icon } from '../ui/Icon'
 import { ChartCanvas } from './ChartCanvas'
 import { ExportDialog, LibraryDialog, ProjectsDialog, SettingsDialog } from './dialogs'
 import { FabricPane } from './FabricPane'
+import { MeasuresDialog } from './MeasuresDialog'
 import { Palette } from './Palette'
 import { WorkPanel } from './WorkPanel'
 import { autosave, useStore } from './store'
 
-const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog }
+const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog }
 
 export function App() {
   const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide, working, setWorking } = useStore()
@@ -21,7 +22,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !dialog) setWide(false)
-      if (working || !(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input')) return
+      if (working || !(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input, textarea')) return
       const key = e.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
       e.preventDefault()
@@ -61,6 +62,10 @@ export function App() {
           <button onClick={() => setDialog('settings')}>
             <Icon name="settings" />
             Imposta
+          </button>
+          <button onClick={() => setDialog('measures')}>
+            <Icon name="ruler" />
+            Misure
           </button>
           <button onClick={() => setDialog('export')}>
             <Icon name="download" />

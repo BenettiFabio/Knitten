@@ -501,15 +501,49 @@ test('knitting along: the row counter remembers the place', async ({ page }) => 
 })
 
 test('a swatch gives sizes in centimetres', async ({ page }) => {
-  await button(page, 'Imposta').click()
+  await button(page, 'Misure').click()
   await button(page, 'Inserisci il campione').click()
   const stitches = page.getByLabel('Maglie in 10 cm', { exact: true })
   await stitches.fill('20')
   await stitches.press('Enter')
   await expect(page.getByRole('dialog')).toContainText('10 cm di larghezza')
-  await expect(page.getByRole('dialog')).toContainText('Avvia 80 maglie')
+  await expect(page.getByRole('dialog')).toContainText('Avvia 60 maglie')
   await button(page, 'Chiudi').click()
   expect((await recipe(page)).data.gauge).toEqual({ stitches: 20, rows: 30 })
+})
+
+test('a sweater in size, its yarn and the notes travel with the recipe', async ({ page, browser }) => {
+  await button(page, 'Schemi pronti').click()
+  await button(page, 'Zigzag a tre colori').click()
+  await button(page, 'Misure').click()
+  await button(page, 'Inserisci il campione').click()
+  await page.getByLabel('Maglione').check()
+  await button(page, 'L').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Maniche, due uguali')
+  await button(page, 'Inserisci il peso').click()
+  await expect(page.locator('.needs li')).toHaveCount(3)
+  await expect(page.locator('.needs')).toContainText(/Filo 3: circa \d+ g, \d+ gomitoli da 50 g/)
+  const depth = page.getByLabel('Profondità scollo', { exact: true })
+  await depth.fill('25')
+  await depth.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('scollo è più profondo')
+  await depth.fill('9')
+  await depth.press('Enter')
+  await page.getByLabel('Note').fill('Per la nonna, ferri 4')
+  expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+  await button(page, 'Chiudi').click()
+  const saved = await recipe(page)
+  expect(saved.data).toMatchObject({ notes: 'Per la nonna, ferri 4', plan: { kind: 'sweater', sizes: { chest: 104, neckDepth: 9 } }, yarn: { ball: 50 } })
+
+  const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
+  await other.goto('http://localhost:4179/')
+  await button(other, 'Progetti').click()
+  await other.getByLabel('File della ricetta').setInputFiles(saved.path)
+  await button(other, 'Misure').click()
+  await expect(other.getByLabel('Note')).toHaveValue('Per la nonna, ferri 4')
+  await expect(other.getByRole('dialog')).toContainText('Maniche, due uguali')
+  await other.context().close()
 })
 
 test('export everything, then find it on another device', async ({ page, browser }) => {
@@ -599,6 +633,32 @@ async function catPhoto(page: Page) {
   })
   return { name: 'Micio rosso.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') }
 }
+
+test('the background goes away with a tap, a chosen colour stays', async ({ page }) => {
+  await button(page, 'Progetti').click()
+  await button(page, 'Da una foto').click()
+  await page.getByLabel('Foto', { exact: true }).setInputFiles(await catPhoto(page))
+  const photo = page.getByRole('img', { name: 'Parte della foto usata' })
+  const tap = async (x: number, y: number) => {
+    await photo.scrollIntoViewIfNeeded()
+    const box = (await photo.boundingBox())!
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y)
+  }
+  await button(page, 'Togli sfondo').click()
+  await tap(0.05, 0.05)
+  await tap(0.05, 0.9)
+  await tap(0.95, 0.9)
+  await button(page, 'Sfondo panna').click()
+  await button(page, 'Prendi colore').click()
+  await tap(405 / 900, 260 / 700)
+  await expect(button(page, 'Togli il colore 1')).toBeVisible()
+  await button(page, 'Crea un nuovo schema').click()
+  const { data } = await recipe(page)
+  expect(data.yarnColor).toBe('#e9dfcd')
+  expect([data.colors[49][0], data.colors[49][49], data.colors[0][0]]).toEqual([0, 0, 0])
+  expect(data.colors[20][25]).not.toBe(0)
+  expect(data.accents).toContain('#231a18')
+})
 
 test('a photo becomes a chart, or joins the open one', async ({ page }) => {
   await button(page, 'Progetti').click()

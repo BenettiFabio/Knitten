@@ -12,8 +12,8 @@ import { Dialog } from '../ui/Dialog'
 import { applyAppearance, MOODS, readAppearance, type Appearance } from '../ui/appearance'
 import { prepareCanvas } from '../ui/useSize'
 import { instructionLines } from './InstructionsDialog'
+import { measureLines } from './MeasuresDialog'
 import { Choice } from './Choice'
-import { GaugeSection } from './GaugeSection'
 import { PhotoDialog } from './PhotoDialog'
 import { Stepper } from './Stepper'
 import { patternAsChart, saveNow, useStore } from './store'
@@ -259,10 +259,10 @@ export function ExportDialog({ onClose }: Props) {
             Scarica immagine
           </button>
           <p>Tessuto, schema e legenda in un PNG. Comoda da tenere sul telefono.</p>
-          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', () => fromSheet((s) => canvasToPdf(s, instructionLines(project))))}>
+          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', () => fromSheet((s) => canvasToPdf(s, [...instructionLines(project), ...measureLines(project)])))}>
             Scarica PDF
           </button>
-          <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte ferro per ferro.</p>
+          <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte e da quello che hai messo in Misure.</p>
           <button
             className="secondary"
             disabled={!!busy}
@@ -296,7 +296,6 @@ export function SettingsDialog({ onClose }: Props) {
       <Stepper label="Maglie" max={MAX_SIZE} value={w} onChange={(v) => setSize(v, h)} />
       <Stepper label="Ferri" max={MAX_SIZE} value={h} onChange={(v) => setSize(w, v)} />
       <p className="hint">Le maglie si aggiungono a sinistra e i ferri in alto. Puoi sempre annullare.</p>
-      <GaugeSection />
       <Choice<Construction>
         legend="Lavorazione"
         value={project.chart.construction}

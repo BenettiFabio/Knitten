@@ -5,7 +5,6 @@ import { areaBetween, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
 import { MOTIFS, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
-import type { Gauge } from '../core/gauge'
 import type { Progress } from '../core/progress'
 import type { SymbolStyle } from '../render/glyphs'
 import { deleteMotif, deleteProject, listMotifs, listProjects, saveMotif, saveProject } from '../storage/projects'
@@ -39,12 +38,10 @@ export function patternAsChart(p: Pattern): Chart {
   return tile(p.chart, across, up)
 }
 
-const newProject = ({ name, chart, color = YARNS[0]!.hex, gauge }: Omit<Recipe, 'color'> & { color?: string }): Project => ({
+const newProject = ({ color = YARNS[0]!.hex, ...recipe }: Omit<Recipe, 'color'> & { color?: string }): Project => ({
+  ...recipe,
   id: crypto.randomUUID(),
-  name,
   color,
-  chart,
-  ...(gauge && { gauge }),
   updatedAt: Date.now(),
 })
 
@@ -123,7 +120,8 @@ interface State {
   setConstruction(c: Construction): void
   open(p: Project): void
   create(recipe: Omit<Recipe, 'color'> & { color?: string }): void
-  setGauge(g: Gauge | undefined): void
+  /** Everything about the project that is not the chart. Not part of undo. */
+  update(change: Partial<Pick<Project, 'gauge' | 'plan' | 'yarn' | 'notes'>>): void
   setProgress(p: Progress): void
   setWorking(on: boolean): void
   /** Adds what a backup holds, never replacing anything. */
@@ -265,7 +263,7 @@ export const useStore = create<State>()((set, get) => {
     setConstruction: (construction) => get().edit((c) => (c.construction === construction ? c : { ...c, construction })),
     open: (p) => set(opened(p)),
     create: (recipe) => set(opened(newProject({ ...recipe, color: recipe.color ?? get().project.color }))),
-    setGauge: (gauge) => set({ project: { ...get().project, gauge, updatedAt: Date.now() } }),
+    update: (change) => set({ project: { ...get().project, ...change, updatedAt: Date.now() } }),
     setProgress: (progress) => set({ project: { ...get().project, progress, updatedAt: Date.now() } }),
     setWorking: (working) => set({ working }),
     async restore(backup) {

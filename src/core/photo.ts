@@ -11,7 +11,7 @@ const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) 
 const gamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
 
 /** OKLab: distances match what the eye sees much better than RGB. */
-function toLab(r: number, g: number, b: number): Vec {
+export function toLab(r: number, g: number, b: number): Vec {
   const [lr, lg, lb] = [linear(r / 255), linear(g / 255), linear(b / 255)]
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb)
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb)
@@ -23,7 +23,7 @@ function toLab(r: number, g: number, b: number): Vec {
   ]
 }
 
-function toHex([L, a, b]: Vec) {
+export function toHex([L, a, b]: Vec) {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
@@ -44,10 +44,10 @@ function closest(centres: Vec[], p: Vec) {
 }
 
 /** Groups similar colours: k-means over a histogram, with a fixed start so that the same photo gives the same yarns. */
-function chooseYarns(points: { lab: Vec; weight: number }[], count: number): Vec[] {
+function chooseYarns(points: { lab: Vec; weight: number }[], count: number, picked: Vec[]): Vec[] {
   const heaviest = points.reduce((a, b) => (b.weight > a.weight ? b : a))
-  let centres: Vec[] = [heaviest.lab]
-  while (centres.length < count) {
+  let centres: Vec[] = picked.length ? [...picked] : [heaviest.lab]
+  while (centres.length < picked.length + count) {
     let next = points[0]!
     let score = 0
     for (const p of points) {
@@ -65,6 +65,8 @@ function chooseYarns(points: { lab: Vec; weight: number }[], count: number): Vec
       sum[3]! += weight
     }
     centres = centres.map((c, i) => {
+      // Colours picked by hand stay as they are.
+      if (i < picked.length) return c
       const [l, a, b, n] = sums[i] as [number, number, number, number]
       return n ? [l / n, a / n, b / n] : c
     })
@@ -76,9 +78,10 @@ const neighbours = (cells: number[][], r: number, c: number) =>
   [cells[r - 1]?.[c], cells[r + 1]?.[c], cells[r]![c - 1], cells[r]![c + 1]].filter((v) => v !== undefined)
 
 /** Lone stitches are a nuisance to knit and rarely matter in the picture. */
-function removeSpecks(cells: number[][]) {
+function removeSpecks(cells: number[][], keep: (v: number) => boolean) {
   return cells.map((row, r) =>
     row.map((v, c) => {
+      if (keep(v)) return v
       const around = neighbours(cells, r, c)
       if (!around.length || around.includes(v)) return v
       return around.reduce((best, x) => (around.filter((y) => y === x).length > around.filter((y) => y === best).length ? x : best))
@@ -92,17 +95,27 @@ export interface PhotoOptions {
   yarns: number
   /** Drops stitches of a colour that has no neighbours. */
   tidy: boolean
+  /** Colours chosen by hand, on top of the ones found. Even small spots of them are kept. */
+  picked?: string[]
+  /** Yarn for the transparent parts of the picture. It becomes the main one. */
+  ground?: string
 }
+
+/** Small details lose the vote inside their stitch: a picked colour counts double. */
+const PICKED_VOTE = 2
+
+const labOf = (hex: string) => toLab(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Vec))
 
 /**
  * Turns pixels (RGBA, SAMPLES per stitch in both directions) into a piece of chart.
  * The most used colour is the main yarn: `color`, index 0 in the clip.
  */
-export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns, tidy }: PhotoOptions): { clip: Clip; color: string } {
+export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns, tidy, picked = [], ground = '#ffffff' }: PhotoOptions): { clip: Clip; color: string } {
   const across = width * SAMPLES
   const bins = new Map<number, { sum: Vec; weight: number }>()
   const binOf = (i: number) => ((pixels[i]! >> 3) << 10) | ((pixels[i + 1]! >> 3) << 5) | (pixels[i + 2]! >> 3)
   for (let i = 0; i < across * height * SAMPLES * 4; i += 4) {
+    if (pixels[i + 3]! < 128) continue
     const key = binOf(i)
     const bin = bins.get(key) ?? { sum: [0, 0, 0], weight: 0 }
     for (let k = 0; k < 3; k++) bin.sum[k]! += pixels[i + k]!
@@ -110,25 +123,32 @@ export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns
     bins.set(key, bin)
   }
   const points = [...bins].map(([key, { sum, weight }]) => ({ key, weight, lab: toLab(sum[0] / weight, sum[1] / weight, sum[2] / weight) }))
-  const centres = chooseYarns(points, yarns)
+  const centres = points.length ? chooseYarns(points, yarns, picked.map(labOf)) : []
   const yarnOf = new Map(points.map((p) => [p.key, closest(centres, p.lab)]))
 
+  // Listed after the yarns: the parts taken away.
+  const background = centres.length
   let cells = Array.from({ length: height }, (_, y) =>
     Array.from({ length: width }, (_, x) => {
-      const votes = centres.map(() => 0)
+      const votes = [...centres.map(() => 0), 0]
       for (let dy = 0; dy < SAMPLES; dy++) {
-        for (let dx = 0; dx < SAMPLES; dx++) votes[yarnOf.get(binOf(((y * SAMPLES + dy) * across + x * SAMPLES + dx) * 4))!]!++
+        for (let dx = 0; dx < SAMPLES; dx++) {
+          const i = ((y * SAMPLES + dy) * across + x * SAMPLES + dx) * 4
+          const yarn = pixels[i + 3]! < 128 ? background : yarnOf.get(binOf(i))!
+          votes[yarn]! += yarn < picked.length ? PICKED_VOTE : 1
+        }
       }
       return votes.indexOf(Math.max(...votes))
     }),
   )
-  if (tidy) cells = removeSpecks(cells)
+  if (tidy) cells = removeSpecks(cells, (v) => v < picked.length)
 
   // Two groups may end up as the same visible colour: they are one yarn.
-  const hexes = centres.map(toHex)
+  const hexes = [...centres.map((c, i) => picked[i] ?? toHex(c)), ground]
   const used = new Map<string, number>()
   for (const v of cells.flat()) used.set(hexes[v]!, (used.get(hexes[v]!) ?? 0) + 1)
-  const order = [...used].sort((a, b) => b[1] - a[1]).map(([hex]) => hex)
+  const cut = cells.some((row) => row.includes(background))
+  const order = [...used].sort((a, b) => (cut ? Number(b[0] === ground) - Number(a[0] === ground) : 0) || b[1] - a[1]).map(([hex]) => hex)
   const colors = cells.map((row) => row.map((v) => order.indexOf(hexes[v]!))).reverse()
   return {
     color: order[0]!,

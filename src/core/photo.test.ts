@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { putBack, sceneFromPixels, wipe, type Mask } from './cutout'
 import { clipFromPixels, photoSize, SAMPLES } from './photo'
 
 type Rgb = [number, number, number]
@@ -38,6 +39,35 @@ it('never uses more yarns than asked, nor invents some', () => {
   expect(clipFromPixels(pixels, { width: 5, height: 4, yarns: 2, tidy: false }).clip.accents).toHaveLength(1)
   expect(clipFromPixels(pixels, { width: 5, height: 4, yarns: 8, tidy: false }).clip.accents).toHaveLength(2)
   expect(clipFromPixels(picture(['cc'], key), { width: 2, height: 1, yarns: 4, tidy: true }).clip.accents).toEqual([])
+})
+
+it('keeps small details in a colour picked by hand', () => {
+  const pixels = picture(['ccccc', 'crccc', 'ccccc', 'cccnn'], key)
+  const options = { width: 5, height: 4, yarns: 1, tidy: true }
+  expect(clipFromPixels(pixels, options).clip.accents).toHaveLength(0)
+  const { clip } = clipFromPixels(pixels, { ...options, picked: ['#c81e28'] })
+  expect(clip.accents).toContain('#c81e28')
+  expect(clip.colors![2]![1]).toBeGreaterThan(0)
+})
+
+it('turns the parts taken away into the main yarn', () => {
+  const pixels = picture(art, key)
+  const scene = sceneFromPixels(pixels, 5 * SAMPLES, 4 * SAMPLES)
+  const none: Mask = new Uint8Array(5 * SAMPLES * 4 * SAMPLES)
+  const apply = (mask: Mask) => {
+    const cut = pixels.slice()
+    mask.forEach((m, i) => m && (cut[i * 4 + 3] = 0))
+    return clipFromPixels(cut, { width: 5, height: 4, yarns: 3, tidy: false, ground: '#00ff00' })
+  }
+  // The cream is wiped from one corner; the red and the navy touching it stay.
+  const mask = wipe(none, scene, 18, 1, 0.5, 0.1)
+  const { clip, color } = apply(mask)
+  expect(color).toBe('#00ff00')
+  expect(clip.colors!.map((r) => r.map((c) => (c ? 'x' : '.')).join(''))).toEqual(['.....', '..xx.', 'xx...', 'xx...'])
+  // The brush alone gives a spot back, and nothing else.
+  expect(putBack(mask, scene, 18, 2, 1).filter((m, i) => m !== mask[i])).toHaveLength(5)
+  expect(apply(none.map(() => 1))).toMatchObject({ color: '#00ff00', clip: { accents: [] } })
+  expect(none.some(Boolean)).toBe(false)
 })
 
 it('tidies up lone stitches only', () => {

@@ -1,8 +1,8 @@
 # Lista lavori
 
-Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
+Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.3.1 alla destinataria. L'uncinetto aspetta.**
+**Adesso: far provare la v1.6.0 alla destinataria. L'uncinetto aspetta.**
 
 ## Da fare con Fabio
 
@@ -90,6 +90,34 @@ Dalle prime prove di Fabio sul telefono.
 
 - [x] Micio bianco e nero, micio nero e ranocchia dall'alto, come figure e come schemi
 
+## v1.3.2 Download: fatta
+
+- [x] PDF che falliva se usciva un aggiornamento con l'app aperta (riprodotto e corretto)
+- [x] Fogli grandi più leggeri per la memoria del telefono, con un secondo tentativo ridotto
+- [x] Il messaggio di errore dice il motivo
+- [ ] Conferma su telefono reale (Fabio), soprattutto per le immagini: quell'errore non è stato riprodotto
+
+## v1.4 Foto più pulite: fatta
+
+- [x] Togliere lo sfondo toccandolo, rimettere le parti tolte per sbaglio, scegliere il colore dello sfondo
+- [x] Prendere un colore toccando la foto
+
+## v1.5 Quanta lana serve: fatta
+
+- [x] Stima di grammi e gomitoli per colore dal campione pesato
+- [x] Note sul progetto
+- [ ] Confrontare la stima con un lavoro vero
+
+## v1.6 Taglie e sagome: fatta
+
+- [x] Sciarpa o coperta, cappello, maglione a spalla scesa: maglie, ferri, diminuzioni, sagome
+- [x] Nel PDF e nella ricetta
+- [ ] Far controllare istruzioni e misure proposte a chi lavora a maglia, prima di farci un capo intero
+
+## v1.7 Condividere con un link
+
+- [ ] Aprire uno schema da un link; per quelli troppo grandi resta il file
+
 ## v2.0 Uncinetto (più avanti)
 
 - [ ] Uncinetto a righe orizzontali (esclusi granny square e centrini)
@@ -98,4 +126,4 @@ Dalle prime prove di Fabio sul telefono.
 
 - APK Android, se l'app installata dal browser non basta
 - Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria
-- Taglie e sagome, stima del filato, note sul progetto, link da condividere
+- Altri capi: calze, guanti, scialle, maglione con giromanica sagomato
