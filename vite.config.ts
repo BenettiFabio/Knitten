@@ -17,8 +17,8 @@ export default defineConfig(({ mode }) => ({
           includeAssets: ['icon.svg'],
           workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
           manifest: {
-            name: 'Knitting Project',
-            short_name: 'Knitting',
+            name: 'Knitten',
+            short_name: 'Knitten',
             description: 'Disegna schemi di maglia ai ferri e guarda subito il tessuto.',
             lang: 'it',
             display: 'standalone',

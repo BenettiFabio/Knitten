@@ -1,4 +1,4 @@
-# Knitting Project
+# Knitten
 
 Web app (PWA) per creare schemi di maglia ai ferri: si disegna, si vede il tessuto, si scarica lo schema.
 Utente finale: una magliaia, non una tecnica. Usa sia smartphone Android sia laptop.
@@ -51,6 +51,7 @@ src/
 
 ## Convenzioni
 
+- L'app si chiama Knitten, ma il database e il formato ricetta restano `knitting-project`: cambiarli farebbe perdere i progetti salvati.
 - Interfaccia e documenti in italiano; codice, identificatori e commit in inglese.
 - Testi dell'interfaccia centralizzati, non sparsi nei componenti.
 - Ogni file ricetta ha `schemaVersion`; i file importati sono input non fidato e vanno validati.

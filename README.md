@@ -1,4 +1,6 @@
-# Knitting Project
+# Knitten 🐱🧶
+
+**[Apri l'app](https://benettifabio.github.io/Knitten/)**
 
 Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funziona su telefono e computer, anche offline.
 

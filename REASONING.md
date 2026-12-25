@@ -109,3 +109,8 @@ Una diminuzione a destra diventa a sinistra, un incrocio cambia verso. Per avere
 
 **Scelta:** le celle colorate dell'area diventano una sagoma, timbrata con il filo scelto. Sono salvate nel database locale (versione 2, i progetti esistenti restano).
 **Limite:** non viaggiano con la ricetta; ciò che è già timbrato sullo schema sì. Per i motivi a più colori si usa copia e incolla.
+
+## D21. Nome Knitten (2026-12-25)
+
+**Scelta:** *knit* + *kitten*. Scartato "Knitty", già usato da una nota rivista online di maglia.
+**Attenzione:** gli identificativi interni `knitting-project` (database, formato ricetta) non cambiano. I dati nel browser sono legati al dominio `account.github.io`: rinominare il repository li conserva, passare a un altro account no.

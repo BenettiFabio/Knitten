@@ -6,9 +6,10 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 
 ## Da fare con Fabio
 
-- [ ] Creare il repository GitHub pubblico e vuoto, con Pages impostato su GitHub Actions
-- [ ] Email nei commit: Gmail attuale o indirizzo noreply di GitHub (da decidere prima del push)
-- [ ] Nome dell'app (provvisorio: Knitting Project)
+- [x] Creare il repository: https://github.com/BenettiFabio/Knitten
+- [ ] Impostare Pages su GitHub Actions
+- [x] Email nei commit: Gmail attuale
+- [x] Nome dell'app: Knitten
 - [ ] Primo push e controllo del sito pubblicato
 - [ ] Prova su telefono reale: disegno con il dito, zoom a due dita, download, installazione
 - [ ] Far controllare schemi e nomi dei punti a chi lavora a maglia
@@ -50,6 +51,7 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 - [ ] Modalità lavoro: contaferri e ferro corrente evidenziato
 - [ ] Misure in centimetri dal campione
 - [ ] Correzioni dopo le prove della destinataria
+- [ ] Esporta tutto: progetti e figure personali in un unico file (serve prima del passaggio)
 - [ ] Passaggio al suo account GitHub
 
 ## v2.0 Uncinetto
