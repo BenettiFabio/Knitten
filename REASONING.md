@@ -1,0 +1,64 @@
+# Decisioni
+
+Una voce per decisione. Per cambiarne una, aggiungi una voce nuova e segna la vecchia come sostituita.
+
+## D1. PWA, non APK nativo (2026-12-25)
+
+**Scelta:** una sola web app installabile su Android e utilizzabile da laptop.
+**Perché:** serve su entrambi. Una PWA si installa dalla schermata Home, funziona offline e si aggiorna da sola; un APK andrebbe distribuito e aggiornato a mano.
+**Riapri se:** serve il Play Store o una funzione che il browser non offre. Lo stesso codice si può impacchettare (Capacitor o TWA).
+
+## D2. Niente Neon e Render, solo GitHub Pages (2026-12-25)
+
+**Scelta:** sito statico, dati sul dispositivo.
+**Perché:** disegno, conversione ed export girano tutti nel browser. Fabio ha confermato che telefono e PC possono restare indipendenti e scambiarsi file. Un server aggiungerebbe login, manutenzione e, sul piano gratuito di Render, un'attesa al risveglio dopo 15 minuti di inattività (30-60 secondi secondo le fonti).
+**Limite noto:** con GitHub Free, Pages richiede un repository pubblico.
+**Riapri se:** servono sincronizzazione automatica, più utenti o condivisione. In quel caso Neon va bene per il database; valutare per l'API anche alternative serverless a Render.
+
+## D3. Ricetta in JSON (2026-12-25)
+
+**Scelta:** file `nome.knit.json`, leggibile, con `schemaVersion`.
+**Perché:** passa da Telegram come documento e resta apribile tra anni. L'estensione finale `.json` evita problemi con i selettori di file Android.
+**Da verificare:** se il menu Condividi di Chrome Android accetta file JSON. Il download resta sempre disponibile.
+
+## D4. I dati locali possono sparire (2026-12-25)
+
+**Scelta:** richiedere storage persistente e ricordare di scaricare una copia dei progetti.
+**Perché:** cancellare i dati del sito in Chrome svuota anche l'app installata, e il browser può liberare spazio se il disco è pieno.
+
+## D5. Un modello, due modi di disegnare (2026-12-25)
+
+**Scelta:** prima i simboli su griglia, poi il disegno sul tessuto. Entrambi modificano lo stesso `Chart`.
+**Perché:** richiesta di Fabio: un misto dei due, con priorità al primo. Il tessuto si ricava sempre dallo schema; il contrario è ambiguo. Per questo gli strumenti sul tessuto sono gesti con un significato preciso, non disegno libero da interpretare:
+
+| Gesto | Conversione |
+| --- | --- |
+| Rilievo diritto/rovescio | Diretta, sempre possibile |
+| Foro | Gettato più diminuzione vicina; impossibile se manca spazio |
+| Corda di treccia | Sequenza di incroci; impossibile se troppo ripida o sovrapposta |
+
+Dove non c'è soluzione la zona viene evidenziata e lo schema resta invariato.
+
+## D6. React, TypeScript, Vite e canvas (2026-12-25)
+
+**Scelta:** React per l'interfaccia, canvas per griglia e tessuto, logica in TypeScript puro.
+**Perché:** ecosistema maturo e ben coperto dagli strumenti di design. Il canvas regge griglie grandi e lo stesso disegno serve per lo schermo e per il PNG.
+
+## D7. Tessuto disegnato dall'app, per livelli (2026-12-25)
+
+**Scelta:** disegno procedurale delle maglie, senza foto né generazione di immagini con AI.
+**Perché:** deve corrispondere esattamente allo schema. Livello 1: maglie su griglia. Livello 2: spostamento delle maglie attorno a gettati e diminuzioni, ispirato alla prima fase di [Stitch Meshes](https://www.cemyuksel.com/research/stitchmeshes/). La simulazione fisica completa del filo è esclusa: troppo pesante su smartphone.
+
+## D8. Glifi propri, significati standard (2026-12-25)
+
+**Scelta:** disegnare i nostri SVG seguendo i significati del Craft Yarn Council, con stili alternativi (rovescio a punto o a trattino).
+**Perché:** gli esempi forniti usano convenzioni diverse tra loro. Glifi propri evitano dubbi di licenza e sono coerenti. L'export include sempre la legenda.
+**Riferimento tecnico:** [cyc-svgs](https://github.com/leifrogers/cyc-svgs), script MIT, simboli da usare con attribuzione al CYC.
+
+## D9. Differenza da Purlgrid (2026-12-25)
+
+[Purlgrid](https://purlgrid.com/it/tools/knitting-chart-maker/) è un editor di soli colori: niente simboli, trine o trecce. Esporta PNG del tessuto, CSV e testo, ma non PDF. Il nostro valore sta in simboli, tessuto a rilievo e schema scaricabile, quindi i colori aspettano. Il modello prevede comunque un colore facoltativo per cella.
+
+## D10. `personal-src/` fuori da git (2026-12-25)
+
+**Perché:** contiene immagini di altri autori e il repository sarà probabilmente pubblico.
