@@ -1,11 +1,14 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
-import { addYarn, changeYarn, chartWidth, isColorwork, removeYarn, resize, tile, type Chart, type Construction } from '../core/chart'
+import { addYarn, changeYarn, chartWidth, isColorwork, removeYarn, resize, tile, type Cell, type Chart, type Construction } from '../core/chart'
+import { areaBetween, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
+import { MOTIFS, type Motif } from '../core/motifs'
 import type { SymbolStyle } from '../render/glyphs'
-import { deleteProject, listProjects, saveProject } from '../storage/projects'
+import { deleteMotif, deleteProject, listMotifs, listProjects, saveMotif, saveProject } from '../storage/projects'
 import type { Project } from '../storage/recipe'
 
-export type Tool = 'draw' | 'fill' | 'erase' | 'move'
+export type Tool = 'draw' | 'fill' | 'erase' | 'select' | 'move'
 
 export const YARNS = [
   { name: 'Rosa', hex: '#d4708f' },
@@ -61,6 +64,12 @@ interface State {
   yarn: number
   motifId: string
   mirrored: boolean
+  ownMotifs: Motif[]
+  /** Opposite corners of the selected area. */
+  selection: { a: Cell; b: Cell } | null
+  clip: Clip | null
+  /** The next taps on the chart paste the clip. */
+  pasting: boolean
   /** Edits sharing a key are one undo step, e.g. while dragging in the colour picker. */
   lastEditKey: string | null
   style: SymbolStyle
@@ -81,6 +90,11 @@ interface State {
   pickYarn(index: number): void
   pickMotif(id: string): void
   toggleMirrored(): void
+  addMotif(name: string, art: string[]): void
+  removeMotif(id: string): void
+  select(selection: State['selection']): void
+  copy(clip: Clip): void
+  setPasting(on: boolean): void
   setYarnColor(index: number, hex: string): void
   addYarn(): void
   removeYarn(index: number): void
@@ -96,7 +110,7 @@ export const activeYarn = (s: Pick<State, 'mode' | 'yarn' | 'project'>) =>
   s.mode === 'stitch' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
 
 export const useStore = create<State>()((set, get) => {
-  const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
+  const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
   const withChart = (chart: Chart) => ({ project: { ...get().project, chart, updatedAt: Date.now() } })
   const commit = (before: Chart) => ({ past: [...get().past.slice(1 - HISTORY), before], future: [], lastEditKey: null })
 
@@ -107,13 +121,18 @@ export const useStore = create<State>()((set, get) => {
     stitchId: 'p',
     motifId: 'cat-sitting',
     mirrored: false,
+    ownMotifs: [],
+    clip: null,
     style: readStyle(),
     saveFailed: false,
 
     async start() {
       try {
-        const [latest] = await listProjects()
+        // An older copy of the app in another tab can hold the database: do not wait forever.
+        const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('storage timeout')), 4000))
+        const [latest] = await Promise.race([listProjects(), timeout])
         if (latest) set(opened(latest))
+        set({ ownMotifs: await listMotifs() })
       } catch {
         set({ saveFailed: true })
       }
@@ -153,7 +172,7 @@ export const useStore = create<State>()((set, get) => {
       if (!next || strokeStart) return
       set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1), lastEditKey: null })
     },
-    setTool: (tool) => set({ tool }),
+    setTool: (tool) => set({ tool, pasting: false }),
     pickStitch: (stitchId) => set({ stitchId, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     setStyle(style) {
       set({ style })
@@ -165,13 +184,27 @@ export const useStore = create<State>()((set, get) => {
     },
     rename: (name) => set({ project: { ...get().project, name, updatedAt: Date.now() } }),
     setMode(mode) {
-      set({ mode })
+      set({ mode, ...(get().tool === 'select' && { tool: 'draw', pasting: false }) })
       // Colouring needs a second yarn: have one ready.
       if (mode !== 'stitch' && !get().project.chart.accents?.length) get().addYarn()
     },
     pickYarn: (yarn) => set({ yarn, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     pickMotif: (motifId) => set({ motifId, tool: 'draw' }),
     toggleMirrored: () => set({ mirrored: !get().mirrored }),
+    addMotif(name, art) {
+      const motif: Motif = { id: crypto.randomUUID(), name, art }
+      set({ ownMotifs: [...get().ownMotifs, motif] })
+      get().setMode('motif')
+      get().pickMotif(motif.id)
+      saveMotif(motif).catch(() => set({ saveFailed: true }))
+    },
+    removeMotif(id) {
+      set({ ownMotifs: get().ownMotifs.filter((m) => m.id !== id), motifId: MOTIFS[0]!.id })
+      deleteMotif(id).catch(() => set({ saveFailed: true }))
+    },
+    select: (selection) => set({ selection }),
+    copy: (clip) => set({ clip, pasting: true }),
+    setPasting: (pasting) => set({ pasting: pasting && !!get().clip }),
     setYarnColor(index, hex) {
       if (index) get().edit((c) => changeYarn(c, index, hex), `yarn-${index}`)
       else set({ project: { ...get().project, color: hex, updatedAt: Date.now() } })
@@ -194,6 +227,16 @@ export const useStore = create<State>()((set, get) => {
     remove: (id) => deleteProject(id),
   }
 })
+
+/** The motif in use, among the built-in ones and the person's own. */
+export const activeMotif = (s: Pick<State, 'motifId' | 'ownMotifs'>): Motif =>
+  s.ownMotifs.find((m) => m.id === s.motifId) ?? MOTIFS.find((m) => m.id === s.motifId) ?? MOTIFS[0]!
+
+export function useSelectedArea() {
+  const chart = useStore((s) => s.project.chart)
+  const selection = useStore((s) => s.selection)
+  return useMemo(() => selection && areaBetween(chart, selection.a, selection.b), [chart, selection])
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let unsaved: Project | undefined

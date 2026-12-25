@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { advise } from './advice'
+import { addYarn, createChart, paintColor, placeStitch, resize, validate, type Chart } from './chart'
+import { areaBetween, clipAsChart, copyArea, cropChart, mirrorArea, mirrorClip, mirrorStitch, motifFromArea, pasteClip } from './clip'
+import { LIBRARY } from './library'
+import { stampMotif } from './motifs'
+import { STITCHES, stitch } from './stitches'
+
+const cell = (row: number, col: number) => ({ row, col })
+const whole = (c: Chart) => areaBetween(c, cell(0, 0), cell(999, 999))!
+const plain = ({ rows, colors, accents }: Chart) => ({ rows, colors, accents })
+const cable = placeStitch(createChart(6, 1), 0, 1, '2/2 RC')
+
+describe('copy and paste', () => {
+  it('drops cables cut by the edge of the area', () => {
+    expect(copyArea(cable, { row: 0, col: 0, width: 3, height: 1 }).rows).toEqual([['k', 'k', 'k']])
+    expect(copyArea(cable, { row: 0, col: 2, width: 4, height: 1 }).rows).toEqual([['k', 'k', 'k', 'k']])
+  })
+  it('leaves out what falls outside, never half a cable', () => {
+    const clip = copyArea(cable, whole(cable))
+    const base = placeStitch(createChart(6, 1), 0, 5, 'p')
+    expect(pasteClip(base, clip, cell(0, 3)).rows).toEqual([['k', 'k', 'k', 'k', 'k', 'k']])
+    expect(pasteClip(base, clip, cell(0, -2)).rows).toEqual([['k', 'k', 'k', 'k', 'k', 'p']])
+    expect(pasteClip(base, clip, cell(3, 0)).rows).toEqual(base.rows)
+  })
+  it('brings missing yarns along and reuses equal ones', () => {
+    const source = paintColor(addYarn(addYarn(createChart(2, 1), '#111111'), '#222222'), cell(0, 1), cell(0, 1), 2)
+    const clip = copyArea(source, whole(source))
+    const pasted = pasteClip(addYarn(createChart(2, 1), '#333333'), clip, cell(0, 0))
+    expect(pasted.accents).toEqual(['#333333', '#222222'])
+    expect(pasted.colors).toEqual([[0, 2]])
+    expect(pasteClip(pasted, clip, cell(0, 0)).accents).toHaveLength(2)
+  })
+})
+
+describe('mirror', () => {
+  it('pairs every leaning stitch with an existing one of the same size', () => {
+    for (const s of STITCHES) {
+      const other = stitch(mirrorStitch(s.id))
+      expect(mirrorStitch(other.id)).toBe(s.id)
+      expect([other.width, other.consumes, other.produces]).toEqual([s.width, s.consumes, s.produces])
+      if (s.lean === 'left' || s.lean === 'right') expect(other.lean, s.id).toBe(s.lean === 'left' ? 'right' : 'left')
+    }
+  })
+  it.each(LIBRARY.map((p) => [p.name, p.chart] as const))('%s: twice gives the original and stays workable', (_, chart) => {
+    const clip = copyArea(chart, whole(chart))
+    expect(mirrorClip(mirrorClip(clip))).toEqual(clip)
+    expect(validate(clipAsChart(mirrorClip(clip)))).toEqual([])
+    expect(plain(mirrorArea(chart, whole(chart)))).toMatchObject({ rows: mirrorClip(clip).rows, colors: mirrorClip(clip).colors })
+  })
+})
+
+describe('own motifs and repeats', () => {
+  const yarn = addYarn(createChart(6, 5), '#111111')
+  it('turns coloured cells into a motif that stamps back the same', () => {
+    const drawn = paintColor(paintColor(yarn, cell(1, 2), cell(1, 4), 1), cell(2, 2), cell(2, 2), 1)
+    const motif = motifFromArea(drawn, whole(drawn))!
+    expect(motif.art).toEqual(['x..', 'xxx'])
+    expect(stampMotif(yarn, { id: '', name: '', ...motif }, 1, 2, 1).colors).toEqual(drawn.colors)
+    expect(motifFromArea(yarn, whole(yarn))).toBeNull()
+  })
+  it('crops one repeat, and the frame follows a resize', () => {
+    const c: Chart = { ...placeStitch(createChart(6, 3), 1, 2, 'p'), repeat: { row: 1, col: 2, width: 2, height: 2 } }
+    expect(cropChart(c, c.repeat!).rows).toEqual([['p', 'k'], ['k', 'k']])
+    expect(resize(c, 8, 3).repeat!.col).toBe(4)
+    expect(resize(c, 3, 3).repeat).toBeUndefined()
+    expect(resize(c, 6, 2).repeat).toBeUndefined()
+  })
+})
+
+describe('colourwork advice', () => {
+  const base = addYarn(addYarn(createChart(12, 2), '#111111'), '#222222')
+  it('finds the longest strand on the back', () => {
+    const five = paintColor(paintColor(base, cell(0, 0), cell(0, 0), 1), cell(0, 6), cell(0, 6), 1)
+    expect(advise(five).floats).toBeNull()
+    const long = paintColor(paintColor(base, cell(1, 0), cell(1, 0), 1), cell(1, 9), cell(1, 9), 1)
+    expect(advise(long).floats).toEqual({ rows: 1, longest: 8, row: 1 })
+  })
+  it('counts rows with more than two yarns and ignores single-colour charts', () => {
+    const three = paintColor(paintColor(base, cell(0, 0), cell(0, 0), 1), cell(0, 1), cell(0, 1), 2)
+    expect(advise(three).crowded).toEqual({ rows: 1, row: 0 })
+    expect(advise(base)).toEqual({ floats: null, crowded: null })
+  })
+})

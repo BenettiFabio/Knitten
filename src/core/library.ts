@@ -119,6 +119,27 @@ const cats = () => {
   return stamp(stamp(base, 'cat-sitting', 2, 1), 'cat-sitting', 2, 14, 1, true)
 }
 
+/** Two parallel waves between plain rows. */
+const waves = () => {
+  const height = [0, 0, 1, 2, 3, 3, 4, 4, 4, 3, 3, 2, 1, 0]
+  const line = (r: number, c: number, from: number) => {
+    const [a, b] = [height[c]!, height[(c + 1) % height.length]!]
+    return r - from >= Math.min(a, b) && r - from <= Math.max(a, b)
+  }
+  return {
+    ...plainChart(height.length, 12, ['#f7f4ef', '#9a86c4']),
+    colors: Array.from({ length: 12 }, (_, r) => height.map((_, c) => (line(r, c, 1) ? 1 : line(r, c, 6) ? 2 : 0))),
+  }
+}
+
+/** Light hearts on a dark band. */
+const heartBand = () => {
+  const width = 8
+  const band = paintColor(plainChart(width, 14, ['#2b282d']), { row: 1, col: 0 }, { row: 12, col: width - 1 }, 1)
+  const thin = bands(band, { 2: 0, 11: 0 })
+  return stamp(thin, 'heart', 4, 0, 0)
+}
+
 const facesAndPaws = () => {
   const base = bands(plainChart(22, 18, ['#2b282d']), { 0: 1, 17: 1 })
   return stamp(stamp(base, 'cat-face', 3, 1), 'paw', 6, 13)
@@ -168,6 +189,8 @@ export const LIBRARY: Pattern[] = [
   jacquard('cats', 'Gattini', '#e9dfcd', cats()),
   jacquard('faces', 'Musetti e zampette', '#d4708f', facesAndPaws()),
   jacquard('hearts', 'Cuori', '#f7f4ef', stamp(stamp(plainChart(16, 16, ['#b8233f']), 'heart', 1, 0), 'heart', 9, 8)),
+  jacquard('heart-band', 'Cuori in fila', '#f7f4ef', heartBand()),
+  jacquard('waves', 'Onde a due fili', '#23707a', waves()),
   jacquard('nordic-star', 'Stella nordica', '#23707a', stamp(plainChart(16, 16, ['#f7f4ef']), 'star', 0, 0)),
   jacquard('trees', 'Abeti', '#f7f4ef', stamp(bands(plainChart(10, 16, ['#3f6b4c', '#b8233f']), { 0: 2, 1: 2 }), 'tree', 3, 0)),
   jacquard('zigzag-color', 'Zigzag a tre colori', '#d9a02c', tricolorZigzag()),

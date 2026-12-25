@@ -65,6 +65,7 @@ export const STITCHES: Stitch[] = [
   st('p2tog', '2 insieme a rovescio (destra)', '2R', 'shape', 2, 1, { lean: 'right', purl: true }),
   st('ssp', '2 insieme a rovescio (sinistra)', 'Ar', 'shape', 2, 1, { lean: 'left', purl: true }),
   st('p3tog', '3 insieme a rovescio (destra)', '3R', 'shape', 3, 1, { lean: 'right', purl: true }),
+  st('sssp', '3 insieme a rovescio (sinistra)', 'A3r', 'shape', 3, 1, { lean: 'left', purl: true }),
   st('k1fb', 'Aumento davanti e dietro', '+1', 'shape', 1, 2),
   st('m1r', 'Aumento intercalare destro', '+d', 'shape', 0, 1, { lean: 'right' }),
   st('m1l', 'Aumento intercalare sinistro', '+s', 'shape', 0, 1, { lean: 'left' }),

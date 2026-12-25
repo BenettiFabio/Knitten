@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: mettere online la v0.2 e farla provare.**
+**Adesso: mettere online la v0.3 e farla provare.**
 
 ## Da fare con Fabio
 
@@ -29,13 +29,13 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 - [x] Colori in tessuto, schema, legenda e ricetta
 - [x] 6 temi dell'app, chiari e scuri
 
-## v0.3 Comporre più in fretta
+## v0.3 Comporre più in fretta: fatta
 
-- [ ] Selezionare un'area, copiarla, incollarla e specchiarla
-- [ ] Salvare un'area come figura personale da timbrare
-- [ ] Riquadro di ripetizione sullo schema
-- [ ] Avviso per fili lunghi sul retro e per più di due colori nello stesso ferro
-- [ ] Altri bordi e figure (onde, cuori in fila, gatto che si stira)
+- [x] Selezionare un'area, copiarla, incollarla (anche in un altro progetto), specchiarla, svuotarla
+- [x] Salvare un'area come figura personale da timbrare
+- [x] Riquadro di ripetizione su schema, tessuto, foglio e ricetta
+- [x] Avviso per fili lunghi sul retro e per più di due fili nello stesso ferro
+- [x] Nuove figure (gatto che si stira, pesciolino) e schemi (cuori in fila, onde)
 
 ## v0.4 Disegnare sul tessuto
 
@@ -58,6 +58,7 @@ Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove va
 
 ## Idee
 
+- Figure personali a più colori, ed esportarle su un altro dispositivo
 - Da foto a schema jacquard
 - Foglie traforate e altri schemi classici
 - APK Android, se l'app installata dal browser non basta

@@ -10,6 +10,11 @@ it('survives a round trip for every library pattern', () => {
   }
 })
 
+it('keeps the repeat frame', () => {
+  const chart = { ...project.chart, repeat: { row: 1, col: 2, width: 3, height: 4 } }
+  expect(fromRecipe(toRecipe({ ...project, chart })).chart).toEqual(chart)
+})
+
 const broken = (change: object) => JSON.stringify({ ...JSON.parse(toRecipe(project)), ...change })
 
 it.each([
@@ -19,6 +24,7 @@ it.each([
   ['truncated cable', broken({ rows: [['2/2 RC', '<', '<']] })],
   ['orphan covered cell', broken({ rows: [['<', 'k']] })],
   ['uneven rows', broken({ rows: [['k'], ['k', 'k']] })],
+  ['repeat outside the chart', broken({ rows: [['k']], repeat: { row: 0, col: 0, width: 2, height: 1 } })],
   ['too large', broken({ rows: [Array(500).fill('k')] })],
   ['bad colour', broken({ yarnColor: 'url(x)' })],
   ['newer version', broken({ schemaVersion: 3 })],

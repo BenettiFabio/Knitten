@@ -92,6 +92,12 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
       drawGlyph(ctx, stitch, left, top, cell, yarns ? inkOn(yarn(col)) : theme.ink, d.style, FONT)
     }
   })
+  if (chart.repeat) {
+    const f = chart.repeat
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = Math.max(2, cell * 0.11)
+    ctx.strokeRect(x + f.col * cell, rowTop(f.row + f.height - 1), f.width * cell, f.height * cell)
+  }
   ctx.strokeStyle = theme.gridStrong
   ctx.lineWidth = 2
   ctx.strokeRect(x, y, w * cell, h * cell)

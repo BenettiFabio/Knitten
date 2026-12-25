@@ -95,3 +95,17 @@ Le ricette a un colore restano in versione 1; quelle con più fili aggiungono `a
 ## D17. Una versione per volta (2026-12-25)
 
 Richiesta di Fabio: `LISTS.md` è diviso per versioni e si lavora a una sola alla volta.
+
+## D18. Avvisi jacquard come consigli (2026-12-25)
+
+**Scelta:** si segnalano passaggi oltre 5 maglie e ferri con più di due fili, in un riepilogo, separati dagli errori di conteggio.
+**Perché:** lo schema resta lavorabile (fili fermati o intarsio). La soglia di 5 è una convenzione comune e approssimativa: dipende da filato e tensione. Sta in `LOOSE_FLOAT`.
+
+## D19. Specchiare inverte anche i punti (2026-12-25)
+
+Una diminuzione a destra diventa a sinistra, un incrocio cambia verso. Per avere una coppia per ogni punto è stato aggiunto `sssp`. Un test controlla che ogni punto abbia il suo opposto.
+
+## D20. Figure personali a un colore, sul dispositivo (2026-12-25)
+
+**Scelta:** le celle colorate dell'area diventano una sagoma, timbrata con il filo scelto. Sono salvate nel database locale (versione 2, i progetti esistenti restano).
+**Limite:** non viaggiano con la ricetta; ciò che è già timbrato sullo schema sì. Per i motivi a più colori si usa copia e incolla.

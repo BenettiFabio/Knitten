@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { cropChart } from '../core/clip'
 import { chartWidth, isColorwork } from '../core/chart'
 import { ROW_RATIO } from '../render/fabric'
 import { paintFabric } from '../render/sheet'
@@ -26,7 +27,7 @@ export function FabricPane() {
     if (!canvas.current || !size.width) return
     const { ctx, ratio } = prepareCanvas(canvas.current, size.width, size.height)
     if (repeat) {
-      paintFabric(ctx, chart, color, stitchSize, { x: 0, y: 0, ...size }, ratio)
+      paintFabric(ctx, chart.repeat ? cropChart(chart, chart.repeat) : chart, color, stitchSize, { x: 0, y: 0, ...size }, ratio)
       return
     }
     const cols = chartWidth(chart)

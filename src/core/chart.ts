@@ -17,6 +17,8 @@ export interface Chart {
   colors?: number[][]
   /** Hex colours of the additional yarns. */
   accents?: string[]
+  /** The part to repeat, framed on the chart. The rest are edge stitches. */
+  repeat?: { row: number; col: number; width: number; height: number }
 }
 
 export interface Issue {
@@ -134,10 +136,13 @@ export function resize(chart: Chart, width: number, height: number): Chart {
     for (let i = 0; kept[i] === COVERED; i++) kept[i] = 'k'
     return kept
   })
-  if (!chart.colors) return { ...chart, rows }
   const old = chartWidth(chart)
+  // The frame follows its stitches, and goes away if some of them are cut.
+  const frame = chart.repeat && { ...chart.repeat, col: chart.repeat.col + w - old }
+  const repeat = frame && frame.col >= 0 && frame.row + frame.height <= h ? frame : undefined
+  if (!chart.colors) return { ...chart, rows, repeat }
   const colors = rows.map((row, r) => row.map((_, c) => colorAt(chart, r, c + old - w)))
-  return { ...chart, rows, colors }
+  return { ...chart, rows, colors, repeat }
 }
 
 export function tile(chart: Chart, across: number, up: number): Chart {
@@ -145,7 +150,7 @@ export function tile(chart: Chart, across: number, up: number): Chart {
     const wide = grid.map((row) => Array.from({ length: across }, () => row).flat())
     return Array.from({ length: up }, () => wide).flat()
   }
-  return { ...chart, rows: repeat(chart.rows), ...(chart.colors && { colors: repeat(chart.colors) }) }
+  return { ...chart, repeat: undefined, rows: repeat(chart.rows), ...(chart.colors && { colors: repeat(chart.colors) }) }
 }
 
 /** Heads of the stitches in a row, left to right. */

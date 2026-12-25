@@ -3,7 +3,7 @@ import type { Stitch } from '../core/stitches'
 type Ctx = CanvasRenderingContext2D
 export type SymbolStyle = 'dash' | 'dot' | 'letters'
 
-const PLAIN_ID: Record<string, string> = { p2tog: 'k2tog', ssp: 'ssk', p3tog: 'k3tog', ptbl: 'ktbl', m1p: 'm1' }
+const PLAIN_ID: Record<string, string> = { p2tog: 'k2tog', ssp: 'ssk', p3tog: 'k3tog', sssp: 'sk2p', ptbl: 'ktbl', m1p: 'm1' }
 
 /** Draws the symbol of a stitch in a box of width*size by size, with the current colour. */
 export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: number, ink: string, style: SymbolStyle, fontFamily: string) {

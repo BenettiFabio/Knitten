@@ -176,3 +176,82 @@ test('the chosen theme is remembered and readable in every mood', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-mood', 'slate')
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
 })
+
+/** Moves the grid cursor to row 1, stitch 1, wherever the mouse left it. */
+async function goToCorner(page: Page) {
+  await grid(page).focus()
+  for (let i = 0; i < 40; i++) await page.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight')
+}
+
+/** Selects cells with the keyboard, starting from row 1, stitch 1 and growing up and left. */
+async function selectArea(page: Page, width: number, height: number) {
+  await button(page, 'Seleziona').click()
+  await goToCorner(page)
+  for (let i = 1; i < width; i++) await page.keyboard.press('Shift+ArrowLeft')
+  for (let i = 1; i < height; i++) await page.keyboard.press('Shift+ArrowUp')
+  await expect(page.getByText(`Selezionati: ${width} × ${height}`)).toBeVisible()
+}
+
+test('copy a cable into another project, mirrored', async ({ page }) => {
+  await button(page, 'Schemi pronti').click()
+  await button(page, 'Treccia 2/2 a destra').click()
+  const rows = (await recipe(page)).data.rows as string[][]
+  await selectArea(page, rows[0]!.length, 4)
+  await button(page, 'Specchia').click()
+  await button(page, 'Copia').click()
+  await newChart(page)
+  await button(page, 'Seleziona').click()
+  await button(page, 'Incolla').click()
+  await goToCorner(page)
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowLeft')
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  const flat = (await recipe(page)).data.rows.flat()
+  expect(flat).toContain('2/2 LC')
+  expect(flat).not.toContain('2/2 RC')
+  await expect(status(page)).toContainText('Tutti i ferri tornano')
+})
+
+test('an own motif is kept, and the repeat frame reaches the recipe', async ({ page }) => {
+  await button(page, 'Schemi pronti').click()
+  await button(page, 'Gattini').click()
+  await expect(status(page)).toContainText('Fili lunghi sul retro')
+  await selectArea(page, 12, 10)
+  await button(page, 'Segna ripetizione').click()
+  expect((await recipe(page)).data.repeat).toMatchObject({ row: 0, width: 12, height: 10 })
+  await button(page, 'Crea figura').click()
+  await page.getByLabel('Nome della figura').fill('Mezzo micio')
+  await button(page, 'Salva figura').click()
+  await expect(button(page, 'Mezzo micio')).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await button(page, 'Figure').click()
+  await button(page, 'Mezzo micio').click()
+  await button(page, 'Elimina figura').click()
+  await expect(button(page, 'Mezzo micio')).toBeHidden()
+})
+
+test('projects saved by the previous version are still there', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'it-IT' })
+  const page = await context.newPage()
+  // Any page of the same origin that does not start the app.
+  await page.goto('http://localhost:4179/icon.svg')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('knitting-project', 1)
+        request.onerror = () => reject(request.error)
+        request.onupgradeneeded = () => request.result.createObjectStore('projects', { keyPath: 'id' })
+        request.onsuccess = () => {
+          const t = request.result.transaction('projects', 'readwrite')
+          t.objectStore('projects').put({ id: 'a', name: 'Vecchio amico', color: '#b8233f', updatedAt: 1, chart: { construction: 'flat', rows: [['k', 'p']] } })
+          t.oncomplete = () => {
+            request.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.goto('http://localhost:4179/')
+  await expect(page.getByLabel('Nome del progetto')).toHaveValue('Vecchio amico')
+  await context.close()
+})

@@ -7,12 +7,14 @@ import { drawGlyph } from '../render/glyphs'
 import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
+import { SelectionPanel } from './SelectionPanel'
 import { activeYarn, useStore, type Tool } from './store'
 
 const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
   { id: 'draw', label: 'Disegna', icon: 'draw' },
   { id: 'fill', label: 'Riempi', icon: 'fill' },
   { id: 'erase', label: 'Cancella', icon: 'erase' },
+  { id: 'select', label: 'Seleziona', icon: 'select' },
   { id: 'move', label: 'Sposta', icon: 'move' },
 ]
 
@@ -75,14 +77,20 @@ function Yarns() {
 }
 
 function Motifs() {
-  const { motifId, pickMotif, mirrored, toggleMirrored, tool } = useStore()
+  const { motifId, pickMotif, mirrored, toggleMirrored, tool, ownMotifs, removeMotif } = useStore()
   return (
     <>
       <button className="stitch yarn-choice" aria-pressed={mirrored} onClick={toggleMirrored}>
         <Icon name="mirror" />
         <span>Specchia</span>
       </button>
-      {MOTIFS.map((m) => (
+      {ownMotifs.some((m) => m.id === motifId) && (
+        <button className="stitch yarn-choice" onClick={() => removeMotif(motifId)}>
+          <Icon name="close" />
+          <span>Elimina figura</span>
+        </button>
+      )}
+      {[...ownMotifs, ...MOTIFS].map((m) => (
         <button key={m.id} className="stitch" aria-pressed={motifId === m.id && tool === 'draw'} onClick={() => pickMotif(m.id)}>
           <MotifPreview motif={m} mirrored={mirrored} />
           <span>{m.name}</span>
@@ -97,38 +105,10 @@ const HINTS = {
   motif: 'Tocca lo schema per timbrare la figura con il filo scelto in Colori.',
 }
 
-export function Palette() {
-  const { tool, setTool, stitchId, pickStitch, mode, setMode } = useStore()
-  const [category, setCategory] = useState<Category>(stitch(stitchId).category)
+function Choices({ category }: { category: Category }) {
+  const { tool, stitchId, pickStitch, mode } = useStore()
   return (
-    <section className="palette" aria-label="Strumenti e punti">
-      <div className="tools" role="group" aria-label="Strumenti">
-        {TOOLS.map((t) => (
-          <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(t.id)}>
-            <Icon name={t.icon} />
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div className="categories" role="group" aria-label="Tipo di punto">
-        {CATEGORIES.map((c) => (
-          <button key={c.id} 
-            aria-pressed={mode === 'stitch' && category === c.id}
-            onClick={() => {
-              setCategory(c.id)
-              setMode('stitch')
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-        <button aria-pressed={mode === 'color'} onClick={() => setMode('color')}>
-          Colori
-        </button>
-        <button aria-pressed={mode === 'motif'} onClick={() => setMode('motif')}>
-          Figure
-        </button>
-      </div>
+    <>
       {mode !== 'stitch' && <p className="palette-hint">{HINTS[mode]}</p>}
       <div className="stitches" role="group" aria-label={{ stitch: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
         {mode === 'color' && <Yarns />}
@@ -145,6 +125,43 @@ export function Palette() {
           </button>
         ))}
       </div>
+    </>
+  )
+}
+
+export function Palette() {
+  const { tool, setTool, stitchId, mode, setMode } = useStore()
+  const [category, setCategory] = useState<Category>(stitch(stitchId).category)
+  return (
+    <section className="palette" aria-label="Strumenti e punti">
+      <div className="tools" role="group" aria-label="Strumenti">
+        {TOOLS.map((t) => (
+          <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(t.id)}>
+            <Icon name={t.icon} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="categories" role="group" aria-label="Tipo di punto">
+        {CATEGORIES.map((c) => (
+          <button key={c.id} 
+            aria-pressed={tool !== 'select' && mode === 'stitch' && category === c.id}
+            onClick={() => {
+              setCategory(c.id)
+              setMode('stitch')
+            }}
+          >
+            {c.label}
+          </button>
+        ))}
+        <button aria-pressed={tool !== 'select' && mode === 'color'} onClick={() => setMode('color')}>
+          Colori
+        </button>
+        <button aria-pressed={tool !== 'select' && mode === 'motif'} onClick={() => setMode('motif')}>
+          Figure
+        </button>
+      </div>
+      {tool === 'select' ? <SelectionPanel /> : <Choices category={category} />}
     </section>
   )
 }

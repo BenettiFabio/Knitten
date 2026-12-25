@@ -33,7 +33,7 @@ I nomi italiani sono proposte per l'interfaccia, da far rivedere alla destinatar
 | sk2p / sssk | Accavallata doppia                          | sinistra                 | sssp         | 3      | 1    | sì  |
 | s2kp2       | Accavallata doppia centrale                 | centro                   | sspp2        | 3      | 1    | sì  |
 | p3tog       | 3 insieme a rovescio                        | destra                   | k3tog        | 3      | 1    | sì  |
-| sssp        | 3 insieme a rovescio, a sinistra            | sinistra                 | sssk         | 3      | 1    |     |
+| sssp        | 3 insieme a rovescio, a sinistra            | sinistra                 | sssk         | 3      | 1    | sì  |
 | dec 4-to-1  | 4 in 1                                      | destra, sinistra, centro |              | 4      | 1    |     |
 | dec 5-to-1  | 5 in 1                                      |                          |              | 5      | 1    |     |
 
@@ -121,9 +121,9 @@ Selezione editoriale di classici: nessuna fonte trovata li classifica per popola
 | Nido d'ape                        | Trecce  | da definire    |
 | Rombo aran                        | Trecce  | da definire    |
 
-Jacquard inclusi dalla v0.2, disegnati per l'app: gattini, musetti e zampette, cuori, stella nordica, abeti, zigzag a tre colori.
+Jacquard inclusi dalla v0.2, disegnati per l'app: gattini, musetti e zampette, cuori, stella nordica, abeti, zigzag a tre colori. Dalla v0.3 anche cuori in fila e onde a due fili.
 
-Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) usa due colori per ferro. I passaggi lunghi vanno fermati sul retro; per grandi zone di colore si usa l'intarsio. L'app non lo segnala ancora.
+Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) usa due colori per ferro. I passaggi lunghi vanno fermati sul retro; per grandi zone di colore si usa l'intarsio. L'app segnala i passaggi oltre 5 maglie e i ferri con più di due fili, senza bloccare.
 
 I nomi delle grane sono ambigui: "moss" e "seed" indicano punti diversi o lo stesso punto a seconda della fonte.
 

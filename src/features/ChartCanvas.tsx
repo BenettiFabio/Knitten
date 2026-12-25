@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { chartWidth, colorAt, fillRect, headOf, isColorwork, landingCol, paintColor, placeStitch, validate, type Cell, type Chart } from '../core/chart'
-import { motifById, motifSize, stampMotif } from '../core/motifs'
+import { advise } from '../core/advice'
+import { pasteClip } from '../core/clip'
+import { motifSize, stampMotif } from '../core/motifs'
 import { stitch } from '../core/stitches'
 import { drawChart } from '../render/chart'
 import { Icon } from '../ui/Icon'
 import { prepareCanvas, useSize } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
-import { activeYarn, useStore } from './store'
+import { activeMotif, activeYarn, useSelectedArea, useStore } from './store'
 
 interface View {
   cell: number
@@ -47,6 +49,7 @@ type Gesture =
   | { kind: 'draw'; start: Cell; last: Cell }
   | { kind: 'fill'; start: Cell }
   | { kind: 'stamp' }
+  | { kind: 'select'; start: Cell }
   | { kind: 'pan'; x: number; y: number }
   | { kind: 'pinch'; distance: number; x: number; y: number }
 
@@ -58,7 +61,10 @@ export function ChartCanvas() {
   const chart = useStore((s) => s.project.chart)
   const projectId = useStore((s) => s.project.id)
   const color = useStore((s) => s.project.color)
-  const { style, tool, mode, stitchId, motifId, mirrored } = useStore()
+  const { style, tool, mode, stitchId, mirrored, clip, select } = useStore()
+  const motif = useStore(activeMotif)
+  const selected = useSelectedArea()
+  const pasting = useStore((s) => s.pasting && s.tool === 'select')
   const activeColor = useStore(activeYarn)
   const [moved, setMoved] = useState<{ projectId: string; view: View } | null>(null)
   const [cursor, setCursor] = useState<Cell | null>(null)
@@ -72,22 +78,23 @@ export function ChartCanvas() {
     [moved, projectId, chart, size],
   )
   const issues = useMemo(() => validate(chart), [chart])
+  const advice = useMemo(() => advise(chart), [chart])
   const badRows = useMemo(() => new Set(issues.map((i) => i.row)), [issues])
   // Colour and motif modes work on single cells, whatever stitch lies there.
   const brush = tool === 'erase' || mode !== 'stitch' ? 'k' : stitchId
   const ink = tool === 'erase' ? 0 : activeColor
-  const stamping = mode === 'motif' && tool === 'draw'
+  const stamping = pasting || (mode === 'motif' && tool === 'draw')
 
   /** Applies the current tool to the area between two cells. */
   const apply = (c: Chart, a: Cell, b: Cell) => (mode === 'stitch' ? fillRect(c, a, b, brush) : paintColor(c, a, b, ink))
-  /** Bottom-left cell of a motif centred on the pointer. */
+  /** Bottom-left cell of what is being placed, centred on the pointer. */
   const stampOrigin = (at: Cell): Cell => {
-    const { width, height } = motifSize(motifById(motifId))
+    const { width, height } = pasting && clip ? { width: clip.rows[0]!.length, height: clip.rows.length } : motifSize(motif)
     return { row: at.row - Math.floor(height / 2), col: at.col - Math.floor(width / 2) }
   }
   const stamp = (at: Cell) => {
     const o = stampOrigin(at)
-    useStore.getState().edit((c) => stampMotif(c, motifById(motifId), o.row, o.col, ink, mirrored))
+    useStore.getState().edit((c) => (pasting && clip ? pasteClip(c, clip, o) : stampMotif(c, motif, o.row, o.col, ink, mirrored)))
   }
 
   const changeView = useCallback(
@@ -115,10 +122,17 @@ export function ChartCanvas() {
       ctx.strokeRect(left, top, (Math.abs(a.col - b.col) + 1) * view.cell, (Math.abs(a.row - b.row) + 1) * view.cell)
     }
     if (area) outline(area.a, area.b)
-    else if (cursor && stamping) {
-      const { width, height } = motifSize(motifById(motifId))
+    else if (selected && tool === 'select' && !pasting) {
+      outline(selected, { row: selected.row + selected.height - 1, col: selected.col + selected.width - 1 })
+    }
+    if (area) return
+    if (cursor && pasting && clip) {
       const o = stampOrigin(cursor)
-      const ghost = stampMotif({ construction: 'flat', rows: Array.from({ length: height }, () => Array<string>(width).fill('k')) }, motifById(motifId), 0, 0, 1, mirrored)
+      outline(o, { row: o.row + clip.rows.length - 1, col: o.col + clip.rows[0]!.length - 1 })
+    } else if (cursor && stamping) {
+      const { width, height } = motifSize(motif)
+      const o = stampOrigin(cursor)
+      const ghost = stampMotif({ construction: 'flat', rows: Array.from({ length: height }, () => Array<string>(width).fill('k')) }, motif, 0, 0, 1, mirrored)
       ctx.globalAlpha = 0.45
       ctx.fillStyle = theme.accent
       ghost.colors!.forEach((row, r) =>
@@ -127,11 +141,11 @@ export function ChartCanvas() {
         }),
       )
       ctx.globalAlpha = 1
-    } else if (cursor && tool !== 'move' && cursor.row < chart.rows.length) {
+    } else if (cursor && tool !== 'move' && tool !== 'select' && cursor.row < chart.rows.length) {
       const col = landingCol(chartWidth(chart), brush, cursor.col)
       if (col !== null) outline({ row: cursor.row, col }, { row: cursor.row, col: col + stitch(brush).width - 1 })
     }
-  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush, color, stamping, motifId, mirrored])
+  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush, color, stamping, motif, mirrored, selected, pasting, clip])
 
   // Wheel needs a non-passive listener to stop the page from zooming.
   useEffect(() => {
@@ -203,6 +217,9 @@ export function ChartCanvas() {
       } else if (stamping) {
         // Placed on release, so it can be positioned first and a pinch never stamps.
         gesture.current = { kind: 'stamp' }
+      } else if (tool === 'select') {
+        gesture.current = { kind: 'select', start: cell }
+        setArea({ a: cell, b: cell })
       } else {
         useStore.getState().beginStroke()
         const start = { row: cell.row, col: landingCol(chartWidth(chart), brush, cell.col) ?? cell.col }
@@ -227,7 +244,7 @@ export function ChartCanvas() {
     } else if (g?.kind === 'pan') {
       changeView({ ...view, x: view.x + p.x - g.x, y: view.y + p.y - g.y })
       gesture.current = { kind: 'pan', ...p }
-    } else if (g?.kind === 'fill') {
+    } else if (g?.kind === 'fill' || g?.kind === 'select') {
       setArea({ a: g.start, b: cellAt(p.x, p.y, true)! })
     } else if (g?.kind === 'stamp') {
       setCursor(cellAt(p.x, p.y, true))
@@ -252,6 +269,11 @@ export function ChartCanvas() {
       const p = local(e)
       stamp(cellAt(p.x, p.y, true)!)
     }
+    if (g?.kind === 'select') {
+      const p = local(e)
+      if (!cancelled) select({ a: g.start, b: cellAt(p.x, p.y, true)! })
+      setArea(null)
+    }
     if (g?.kind === 'fill') {
       const p = local(e)
       const end = cellAt(p.x, p.y, true)!
@@ -268,17 +290,19 @@ export function ChartCanvas() {
     const here = cursor ?? { row: 0, col: chartWidth(chart) - 1 }
     if (step) {
       e.preventDefault()
-      setCursor(
-        cursor
-          ? {
-              row: clamp(here.row + step[0]!, 0, chart.rows.length - 1),
-              col: clamp(here.col + step[1]!, 0, chartWidth(chart) - 1),
-            }
-          : here,
-      )
+      const next = cursor
+        ? {
+            row: clamp(here.row + step[0]!, 0, chart.rows.length - 1),
+            col: clamp(here.col + step[1]!, 0, chartWidth(chart) - 1),
+          }
+        : here
+      setCursor(next)
+      // In selection, arrows move a one-cell area and Shift stretches it.
+      if (tool === 'select' && !pasting) select({ a: (e.shiftKey && useStore.getState().selection?.a) || next, b: next })
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
       if (stamping) stamp(here)
+      else if (tool === 'select') select({ a: here, b: here })
       else if (mode === 'stitch') useStore.getState().edit((c) => placeStitch(c, here.row, here.col, brush))
       else useStore.getState().edit((c) => paintColor(c, here, here, ink))
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -319,7 +343,24 @@ export function ChartCanvas() {
               {issues.length > 1 && ` (${issues.length - 1} ${issues.length === 2 ? 'altro avviso' : 'altri avvisi'})`}
             </>
           ) : (
-            'Tutti i ferri tornano: lo schema si può lavorare.'
+            <>
+              {advice.floats || advice.crowded ? 'Tutti i ferri tornano.' : 'Tutti i ferri tornano: lo schema si può lavorare.'}
+              {advice.floats && (
+                <>
+                  {' '}
+                  <strong>
+                    Fili lunghi sul retro in {advice.floats.rows} {advice.floats.rows === 1 ? 'ferro' : 'ferri'}
+                  </strong>
+                  , fino a {advice.floats.longest} maglie (ferro {advice.floats.row + 1}).
+                </>
+              )}
+              {advice.crowded && (
+                <>
+                  {' '}
+                  <strong>Più di due fili</strong> in {advice.crowded.rows} {advice.crowded.rows === 1 ? 'ferro' : 'ferri'}.
+                </>
+              )}
+            </>
           )}
         </p>
         <div className="zoom" role="group" aria-label="Zoom dello schema">

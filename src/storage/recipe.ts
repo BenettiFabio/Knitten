@@ -43,20 +43,22 @@ const recipeSchema = z.object({
   /** Since version 2: additional yarns, and the yarn of each cell (0 is yarnColor). */
   accents: z.array(hex).max(COLOR_LIMIT - 1).optional(),
   colors: z.array(z.array(z.number().int().min(0))).optional(),
+  /** The part to repeat, in cells. */
+  repeat: z.object({ row: z.number().int().min(0), col: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) }).optional(),
 }).refine(
   ({ rows, colors, accents = [] }) =>
     !colors ||
     (colors.length === rows.length && colors.every((r) => r.length === rows[0]!.length && r.every((c) => c <= accents.length))),
-)
+).refine(({ rows, repeat: r }) => !r || (r.col + r.width <= rows[0]!.length && r.row + r.height <= rows.length))
 
 const lines = (rows: unknown[]) => rows.map((r) => `    ${JSON.stringify(r)}`).join(',\n')
 
 export function toRecipe(p: Project): string {
-  const { rows, colors, accents = [], construction } = p.chart
+  const { rows, colors, accents = [], construction, repeat } = p.chart
   // Single-colour recipes stay readable by the first version of the app.
   const colored = isColorwork(p.chart) || accents.length > 0
   const head = JSON.stringify(
-    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }) },
+    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }) },
     null,
     2,
   )
@@ -80,6 +82,6 @@ export function fromRecipe(text: string): Omit<Project, 'id' | 'updatedAt'> {
   }
   const parsed = recipeSchema.safeParse(data)
   if (!parsed.success) throw new RecipeError('La ricetta è incompleta o contiene punti che questa app non conosce.')
-  const { name, yarnColor, construction, rows, colors, accents } = parsed.data
-  return { name: name.trim() || 'Senza nome', color: yarnColor, chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }) } }
+  const { name, yarnColor, construction, rows, colors, accents, repeat } = parsed.data
+  return { name: name.trim() || 'Senza nome', color: yarnColor, chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
 }

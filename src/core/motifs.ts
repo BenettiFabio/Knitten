@@ -58,6 +58,25 @@ export const MOTIFS: Motif[] = [
       ..xxx......xxx..`),
   },
   {
+    id: 'cat-stretching',
+    name: 'Gatto che si stira',
+    art: art(`
+      .xx...............
+      x.................
+      x.................
+      xx.xxxx...........
+      .xxxxxxxx.........
+      ..xxxxxxxx........
+      ..xxxxxxxxx..x...x
+      ..xxxxxxxxxx.xx.xx
+      ..xxxx.xxxxxxxxxxx
+      ..xxx...xxxxxxxxxx
+      ..xx......xxxxxxxx
+      ..xx.......xxxxxx.
+      ..xx......xxxxx...
+      ..xxx...xxxxxx....`),
+  },
+  {
     id: 'cat-face',
     name: 'Musetto',
     art: art(`
@@ -84,6 +103,18 @@ export const MOTIFS: Motif[] = [
       .xxxxx.
       .xxxxx.
       ..x.x..`),
+  },
+  {
+    id: 'fish',
+    name: 'Pesciolino',
+    art: art(`
+      ....xxxx...x
+      ..xxxxxxx.xx
+      .xx.xxxxxxxx
+      xxxxxxxxxxx.
+      .xxxxxxxxxxx
+      ..xxxxxxx.xx
+      ....xxxx...x`),
   },
   {
     id: 'heart',

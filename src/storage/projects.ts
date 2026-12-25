@@ -1,13 +1,24 @@
 import { openDB, type DBSchema } from 'idb'
+import type { Motif } from '../core/motifs'
 import type { Project } from './recipe'
 
 interface Schema extends DBSchema {
   projects: { key: string; value: Project }
+  motifs: { key: string; value: Motif }
 }
 
 const db = () =>
-  openDB<Schema>('knitting-project', 1, {
-    upgrade: (d) => void d.createObjectStore('projects', { keyPath: 'id' }),
+  openDB<Schema>('knitting-project', 2, {
+    upgrade(d, from) {
+      if (from < 1) d.createObjectStore('projects', { keyPath: 'id' })
+      if (from < 2) d.createObjectStore('motifs', { keyPath: 'id' })
+    },
+    // Let a newer version of the app, open in another tab, upgrade the database.
+    blocking(_from, _to, event) {
+      connection = undefined
+      ;(event.target as IDBDatabase).close()
+    },
+    terminated: () => (connection = undefined),
   })
 
 let connection: ReturnType<typeof db> | undefined
@@ -24,4 +35,14 @@ export async function saveProject(p: Project) {
 
 export async function deleteProject(id: string) {
   await (await open()).delete('projects', id)
+}
+
+export const listMotifs = async () => (await open()).getAll('motifs')
+
+export async function saveMotif(m: Motif) {
+  await (await open()).put('motifs', m)
+}
+
+export async function deleteMotif(id: string) {
+  await (await open()).delete('motifs', id)
 }

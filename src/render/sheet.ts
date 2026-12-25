@@ -1,4 +1,5 @@
 import { chartWidth, isColorwork, stitchesInRow, type Chart } from '../core/chart'
+import { cropChart } from '../core/clip'
 import { STITCHES } from '../core/stitches'
 import { drawChart, FONT, PRINT_THEME } from './chart'
 import { fabricTile, ROW_RATIO } from './fabric'
@@ -28,17 +29,20 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   const legendRows = Math.ceil(stitches.length / legendCols)
 
   const titleH = 110
-  const across = Math.max(1, Math.round(28 / cols))
-  const stitchSize = bodyW / (cols * across)
+  const motif = chart.repeat ? cropChart(chart, chart.repeat) : chart
+  const motifCols = chartWidth(motif)
+  const across = Math.max(1, Math.round(28 / motifCols))
+  const stitchSize = bodyW / (motifCols * across)
   // Pictures are shown whole when they are not too tall.
-  const repeatH = rows * stitchSize * ROW_RATIO
+  const repeatH = motif.rows.length * stitchSize * ROW_RATIO
   const fabricH = Math.round(isColorwork(chart) ? Math.min(Math.max(repeatH, bodyW * 0.4), bodyW * 1.2) : bodyW * 0.55)
   const chartY = titleH + fabricH + 44
   const legendY = chartY + rows * cell + 70
   const yarns = isColorwork(chart) ? [color, ...(chart.accents ?? [])] : []
   const yarnCols = Math.floor(bodyW / 190)
   const yarnY = legendY + 40 + legendRows * 58 + 20
-  const height = yarnY + Math.ceil(yarns.length / yarnCols) * 58 + 20
+  const noteY = yarnY + Math.ceil(yarns.length / yarnCols) * 58 + 20
+  const height = noteY + (chart.repeat ? 50 : 0)
 
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width)
@@ -55,7 +59,7 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   ctx.font = `600 ${titleSize}px ${TITLE_FONT}`
   ctx.fillText(name, side, 58, bodyW)
 
-  paintFabric(ctx, chart, color, stitchSize, { x: side, y: titleH, width: bodyW, height: fabricH })
+  paintFabric(ctx, motif, color, stitchSize, { x: side, y: titleH, width: bodyW, height: fabricH })
 
   drawChart(ctx, chart, { cell, x: side + (bodyW - chartW) / 2, y: chartY, style, theme: PRINT_THEME, color })
 
@@ -88,6 +92,18 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
     ctx.fillStyle = PRINT_THEME.ink
     ctx.fillText(i ? `Filo ${i + 1}` : 'Filo 1, base', x + legendCell + 12, y + legendCell / 2)
   })
+  if (chart.repeat) {
+    const { row, col, width: w, height: h } = chart.repeat
+    ctx.strokeStyle = PRINT_THEME.accent
+    ctx.lineWidth = 4
+    ctx.strokeRect(side, noteY - 10, legendCell, legendCell)
+    ctx.fillText(
+      `Riquadro da ripetere: ${w} maglie (dalla ${cols - col - w + 1} alla ${cols - col}) e ${h} ferri (dal ${row + 1} al ${row + h})`,
+      side + legendCell + 14,
+      noteY - 10 + legendCell / 2,
+      bodyW - legendCell - 14,
+    )
+  }
   return canvas
 }
 
