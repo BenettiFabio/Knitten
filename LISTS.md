@@ -1,60 +1,63 @@
 # Lista lavori
 
-Aggiornata: 2026-12-25. **Prossimo passo: push su GitHub, poi prova sul telefono con la destinataria.**
+Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-## Da confermare con Fabio
+**Adesso: mettere online la v0.2 e farla provare.**
 
+## Da fare con Fabio
+
+- [ ] Creare il repository GitHub pubblico e vuoto, con Pages impostato su GitHub Actions
+- [ ] Email nei commit: Gmail attuale o indirizzo noreply di GitHub (da decidere prima del push)
 - [ ] Nome dell'app (provvisorio: Knitting Project)
-- [x] Repository GitHub pubblico; quando è stabile passa all'account della sua ragazza
-- [x] Rovescio a trattino o punto: selezionabile, insieme allo stile a lettere
-- [ ] Email nei commit prima del push pubblico: Gmail attuale o indirizzo noreply di GitHub
+- [ ] Primo push e controllo del sito pubblicato
+- [ ] Prova su telefono reale: disegno con il dito, zoom a due dita, download, installazione
+- [ ] Far controllare schemi e nomi dei punti a chi lavora a maglia
 
-## Fase 0: fondamenta
+## v0.1 Editor a simboli: fatta
 
-- [x] Analisi degli esempi e di Purlgrid
-- [x] Ricerca su simboli e tipi di lavorazione (`docs/KNITTING.md`)
-- [x] Scelta dell'architettura (`REASONING.md`)
-- [x] `CLAUDE.md`, agente `senior-fullstack`, repository git locale
-- [x] Installare i plugin scelti
-- [ ] Creare il repository su GitHub e fare il primo push
+- [x] Griglia, 35 punti, controllo delle maglie, annulla e ripristina
+- [x] Tessuto in tempo reale con trine e trecce
+- [x] 23 schemi pronti
+- [x] Progetti sul dispositivo, download di PNG, PDF e ricetta
+- [x] App installabile e offline, workflow di pubblicazione
 
-## Fase 1: editor a simboli (v1.0, priorità)
+## v0.2 Jacquard e temi: fatta
 
-- [x] Creare il progetto Vite, React, TypeScript con lint, test e build
-- [x] Direzione grafica e design token
-- [x] Modello `Chart`, formato ricetta v1 e validazione dei file
-- [x] Catalogo simboli con glifi SVG originali
-- [x] Controllo di lavorabilità riga per riga
-- [x] Griglia: pennello, gomma, riempi area, annulla/ripristina
-- [ ] Griglia: selezione, copia/incolla, specchio
-- [x] Zoom e spostamento con tocco, mouse e tastiera
-- [x] Trecce su più celle e celle "nessuna maglia"
-- [x] Lavoro in piano e in tondo, numerazione
+- [x] Fino a 12 fili per schema, anche nello stesso ferro e insieme ai punti
+- [x] Figure da timbrare e specchiare: gatti, zampetta, cuore, stella, abete
+- [x] 6 schemi jacquard pronti
+- [x] Colori in tessuto, schema, legenda e ricetta
+- [x] 6 temi dell'app, chiari e scuri
+
+## v0.3 Comporre più in fretta
+
+- [ ] Selezionare un'area, copiarla, incollarla e specchiarla
+- [ ] Salvare un'area come figura personale da timbrare
 - [ ] Riquadro di ripetizione sullo schema
-- [x] Anteprima tessuto, livello 1: diritto, rovescio, fori e incroci
-- [x] Anteprima tessuto, livello 2: inclinazione e deformazione delle trine
-- [x] Libreria: 23 schemi, lavorabilità verificata dai test
-- [ ] Libreria: far controllare gli schemi a chi lavora a maglia; aggiungere foglie traforate
-- [x] Progetti salvati sul dispositivo con salvataggio automatico
-- [x] Export PNG e PDF: tessuto, schema, legenda
-- [x] Export e import della ricetta `.knit.json`
-- [x] PWA installabile e offline
-- [ ] Pubblicazione automatica su GitHub Pages (workflow pronto, da provare al primo push)
-- [ ] Provare con le dita su telefono reale: disegno, pizzico, download
-- [ ] Prova su telefono reale con la destinataria dell'app
+- [ ] Avviso per fili lunghi sul retro e per più di due colori nello stesso ferro
+- [ ] Altri bordi e figure (onde, cuori in fila, gatto che si stira)
 
-## Fase 2: disegno sul tessuto (v1.x)
+## v0.4 Disegnare sul tessuto
 
-- [ ] Pennello rilievo: diritto/rovescio direttamente sul tessuto
+- [ ] Pennello diritto/rovescio e colore direttamente sul tessuto
 - [ ] Strumento foro: gettato con diminuzione abbinata
 - [ ] Strumento treccia: trascinare una corda e ricavare gli incroci
 - [ ] Evidenziare le zone non convertibili, con il motivo
-- [ ] Istruzioni scritte riga per riga
 
-## Dopo (v2.0)
+## v1.0 Pronta da usare sul serio
+
+- [ ] Istruzioni scritte ferro per ferro
+- [ ] Modalità lavoro: contaferri e ferro corrente evidenziato
+- [ ] Misure in centimetri dal campione
+- [ ] Correzioni dopo le prove della destinataria
+- [ ] Passaggio al suo account GitHub
+
+## v2.0 Uncinetto
 
 - [ ] Uncinetto a righe orizzontali (esclusi granny square e centrini)
-- [ ] Colori e jacquard
-- [ ] Modalità lavoro: contaferri e riga corrente evidenziata
-- [ ] Calcolo misure dal campione
-- [ ] APK Android, se la PWA non basta
+
+## Idee
+
+- Da foto a schema jacquard
+- Foglie traforate e altri schemi classici
+- APK Android, se l'app installata dal browser non basta

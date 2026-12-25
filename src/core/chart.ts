@@ -4,12 +4,19 @@ import { stitch } from './stitches'
 export const COVERED = '<'
 export const MAX_SIZE = 120
 
+/** Yarns per chart, main one included. */
+export const COLOR_LIMIT = 12
+
 export type Construction = 'flat' | 'round'
 
 export interface Chart {
   construction: Construction
   /** rows[0] is row 1 (bottom); within a row, index 0 is the leftmost cell, as seen from the right side. */
   rows: string[][]
+  /** Yarn of each cell, same shape as rows: 0 is the main yarn, n is accents[n - 1]. Missing means all main. */
+  colors?: number[][]
+  /** Hex colours of the additional yarns. */
+  accents?: string[]
 }
 
 export interface Issue {
@@ -22,6 +29,42 @@ export const chartWidth = (chart: Chart) => chart.rows[0]?.length ?? 0
 export const createChart = (width: number, height: number, construction: Construction = 'flat'): Chart => ({
   construction,
   rows: Array.from({ length: height }, () => Array<string>(width).fill('k')),
+})
+
+export const colorAt = (chart: Chart, row: number, col: number) => chart.colors?.[row]?.[col] ?? 0
+
+export const isColorwork = (chart: Chart) => !!chart.colors?.some((row) => row.some((c) => c > 0))
+
+/** Colours the rectangle between two cells. */
+export function paintColor(chart: Chart, a: Cell, b: Cell, color: number): Chart {
+  const inside = (v: number, p: number, q: number) => v >= Math.min(p, q) && v <= Math.max(p, q)
+  let changed = false
+  const colors = chart.rows.map((row, r) =>
+    row.map((_, c) => {
+      const old = colorAt(chart, r, c)
+      if (old === color || !inside(r, a.row, b.row) || !inside(c, a.col, b.col)) return old
+      changed = true
+      return color
+    }),
+  )
+  return changed ? { ...chart, colors } : chart
+}
+
+export function addYarn(chart: Chart, hex: string): Chart {
+  const accents = chart.accents ?? []
+  return accents.length + 1 >= COLOR_LIMIT ? chart : { ...chart, accents: [...accents, hex] }
+}
+
+export const changeYarn = (chart: Chart, color: number, hex: string): Chart => ({
+  ...chart,
+  accents: (chart.accents ?? []).map((old, i) => (i === color - 1 ? hex : old)),
+})
+
+/** Removes an additional yarn; its stitches go back to the main one. */
+export const removeYarn = (chart: Chart, color: number): Chart => ({
+  ...chart,
+  accents: (chart.accents ?? []).filter((_, i) => i !== color - 1),
+  colors: chart.colors?.map((row) => row.map((c) => (c === color ? 0 : c > color ? c - 1 : c))),
 })
 
 /** Leftmost cell of the stitch covering `col`. */
@@ -91,12 +134,18 @@ export function resize(chart: Chart, width: number, height: number): Chart {
     for (let i = 0; kept[i] === COVERED; i++) kept[i] = 'k'
     return kept
   })
-  return { ...chart, rows }
+  if (!chart.colors) return { ...chart, rows }
+  const old = chartWidth(chart)
+  const colors = rows.map((row, r) => row.map((_, c) => colorAt(chart, r, c + old - w)))
+  return { ...chart, rows, colors }
 }
 
 export function tile(chart: Chart, across: number, up: number): Chart {
-  const wide = chart.rows.map((row) => Array.from({ length: across }, () => row).flat())
-  return { ...chart, rows: Array.from({ length: up }, () => wide).flat() }
+  const repeat = <T>(grid: T[][]): T[][] => {
+    const wide = grid.map((row) => Array.from({ length: across }, () => row).flat())
+    return Array.from({ length: up }, () => wide).flat()
+  }
+  return { ...chart, rows: repeat(chart.rows), ...(chart.colors && { colors: repeat(chart.colors) }) }
 }
 
 /** Heads of the stitches in a row, left to right. */

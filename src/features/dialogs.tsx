@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { chartWidth, createChart, MAX_SIZE, type Chart, type Construction } from '../core/chart'
+import { chartWidth, createChart, isColorwork, MAX_SIZE, type Chart, type Construction } from '../core/chart'
 import { LIBRARY, type Pattern } from '../core/library'
 import type { SymbolStyle } from '../render/glyphs'
 import { paintFabric, renderSheet } from '../render/sheet'
@@ -8,6 +8,7 @@ import { listProjects } from '../storage/projects'
 import { fromRecipe, RecipeError, toRecipe, type Project } from '../storage/recipe'
 import { Dialog } from '../ui/Dialog'
 import { Icon } from '../ui/Icon'
+import { applyAppearance, MOODS, readAppearance, type Appearance } from '../ui/appearance'
 import { prepareCanvas } from '../ui/useSize'
 import { patternAsChart, saveNow, useStore } from './store'
 
@@ -15,16 +16,16 @@ interface Props {
   onClose(): void
 }
 
-function Swatch({ chart, color }: { chart: Chart; color: string }) {
+function Swatch({ chart, color, size = isColorwork(chart) ? 7 : 12 }: { chart: Chart; color: string; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const { ctx, ratio } = prepareCanvas(ref.current!, 180, 116)
-    paintFabric(ctx, chart, color, 12, { x: 0, y: 0, width: 180, height: 116 }, ratio)
-  }, [chart, color])
+    paintFabric(ctx, chart, color, size, { x: 0, y: 0, width: 180, height: 116 }, ratio)
+  }, [chart, color, size])
   return <canvas ref={ref} aria-hidden="true" />
 }
 
-const GROUPS: Pattern['group'][] = ['Base e coste', 'Rilievo', 'Trine', 'Trecce']
+const GROUPS: Pattern['group'][] = ['Base e coste', 'Rilievo', 'Trine', 'Trecce', 'Jacquard']
 
 export function LibraryDialog({ onClose }: Props) {
   const color = useStore((s) => s.project.color)
@@ -40,11 +41,11 @@ export function LibraryDialog({ onClose }: Props) {
               <button
                 key={p.id}
                 onClick={() => {
-                  create(p.name, patternAsChart(p))
+                  create(p.name, patternAsChart(p), p.color)
                   onClose()
                 }}
               >
-                <Swatch chart={p.chart} color={color} />
+                <Swatch chart={p.chart} color={p.color ?? color} size={p.group === 'Jacquard' ? 7 : 12} />
                 <span>{p.name}</span>
               </button>
             ))}
@@ -263,8 +264,14 @@ export function SettingsDialog({ onClose }: Props) {
   const { project, setSize, setConstruction, style, setStyle } = useStore()
   const w = chartWidth(project.chart)
   const h = project.chart.rows.length
+  const [look, setLook] = useState(readAppearance)
+  const changeLook = (change: Partial<Appearance>) => {
+    const next = { ...look, ...change }
+    setLook(next)
+    applyAppearance(next)
+  }
   return (
-    <Dialog title="Impostazioni dello schema" onClose={onClose}>
+    <Dialog title="Impostazioni" onClose={onClose}>
       <h3>Misure</h3>
       <Stepper label="Maglie" value={w} onChange={(v) => setSize(v, h)} />
       <Stepper label="Ferri" value={h} onChange={(v) => setSize(w, v)} />
@@ -286,6 +293,26 @@ export function SettingsDialog({ onClose }: Props) {
           ['dash', 'Rovescio con il trattino'],
           ['dot', 'Rovescio con il punto'],
           ['letters', 'Lettere al posto dei simboli'],
+        ]}
+      />
+      <fieldset className="moods">
+        <legend>Tema dell'app</legend>
+        {MOODS.map((m) => (
+          <label key={m.id} data-mood={m.id}>
+            <input type="radio" name="mood" checked={look.mood === m.id} onChange={() => changeLook({ mood: m.id })} />
+            <i aria-hidden="true" />
+            {m.name}
+          </label>
+        ))}
+      </fieldset>
+      <Choice<Appearance['mode']>
+        legend="Luce"
+        value={look.mode}
+        onChange={(mode) => changeLook({ mode })}
+        options={[
+          ['auto', 'Come il dispositivo'],
+          ['light', 'Chiaro'],
+          ['dark', 'Scuro'],
         ]}
       />
     </Dialog>

@@ -145,12 +145,20 @@ function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[
  */
 export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string) {
   const { rows, width } = fabricLoops(chart)
-  const y = yarnFrom(color)
+  const main = yarnFrom(color)
+  const yarns = [main, ...(chart.accents ?? []).map(yarnFrom)]
   const h = w * ROW_RATIO
   const H = rows.length
   const tileW = width * w
-  ctx.fillStyle = y.ground
+  ctx.fillStyle = main.ground
   ctx.fillRect(0, 0, tileW, H * h)
+  rows.forEach((row, r) => {
+    for (const l of row) {
+      if (!l.color) continue
+      ctx.fillStyle = (yarns[l.color] ?? main).ground
+      for (const dx of [-tileW, 0, tileW]) ctx.fillRect((l.x - 0.5) * w + dx, (H - 1 - r) * h, w, h)
+    }
+  })
   for (let r = -2; r <= H + 1; r++) {
     const index = ((r % H) + H) % H
     const row = rows[index]!
@@ -162,7 +170,7 @@ export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string)
       for (const dx of [-tileW, 0, tileW]) {
         const xs = [l.x, ...l.parents.map((p) => below[p]!.x)].map((v) => v * w + dx)
         if (Math.max(...xs) < -w * 1.5 || Math.min(...xs) > tileW + w * 1.5) continue
-        drawLoop(ctx, y, w, h, l, below, dx, bottom)
+        drawLoop(ctx, yarns[l.color] ?? main, w, h, l, below, dx, bottom)
       }
     }
   }

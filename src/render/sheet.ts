@@ -1,4 +1,4 @@
-import { chartWidth, stitchesInRow, type Chart } from '../core/chart'
+import { chartWidth, isColorwork, stitchesInRow, type Chart } from '../core/chart'
 import { STITCHES } from '../core/stitches'
 import { drawChart, FONT, PRINT_THEME } from './chart'
 import { fabricTile, ROW_RATIO } from './fabric'
@@ -28,10 +28,17 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   const legendRows = Math.ceil(stitches.length / legendCols)
 
   const titleH = 110
-  const fabricH = Math.round(bodyW * 0.55)
+  const across = Math.max(1, Math.round(28 / cols))
+  const stitchSize = bodyW / (cols * across)
+  // Pictures are shown whole when they are not too tall.
+  const repeatH = rows * stitchSize * ROW_RATIO
+  const fabricH = Math.round(isColorwork(chart) ? Math.min(Math.max(repeatH, bodyW * 0.4), bodyW * 1.2) : bodyW * 0.55)
   const chartY = titleH + fabricH + 44
   const legendY = chartY + rows * cell + 70
-  const height = legendY + 40 + legendRows * 58 + 40
+  const yarns = isColorwork(chart) ? [color, ...(chart.accents ?? [])] : []
+  const yarnCols = Math.floor(bodyW / 190)
+  const yarnY = legendY + 40 + legendRows * 58 + 20
+  const height = yarnY + Math.ceil(yarns.length / yarnCols) * 58 + 20
 
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width)
@@ -48,10 +55,9 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   ctx.font = `600 ${titleSize}px ${TITLE_FONT}`
   ctx.fillText(name, side, 58, bodyW)
 
-  const across = Math.max(1, Math.round(28 / cols))
-  paintFabric(ctx, chart, color, bodyW / (cols * across), { x: side, y: titleH, width: bodyW, height: fabricH })
+  paintFabric(ctx, chart, color, stitchSize, { x: side, y: titleH, width: bodyW, height: fabricH })
 
-  drawChart(ctx, chart, { cell, x: side + (bodyW - chartW) / 2, y: chartY, style, theme: PRINT_THEME })
+  drawChart(ctx, chart, { cell, x: side + (bodyW - chartW) / 2, y: chartY, style, theme: PRINT_THEME, color })
 
   ctx.textAlign = 'left'
   ctx.fillStyle = PRINT_THEME.ink
@@ -63,7 +69,7 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
     const scale = Math.min(1, 150 / (s.width * legendCell))
     const box = legendCell * scale
     const top = y + (legendCell - box) / 2
-    drawGlyph(ctx, s, x, top, box, PRINT_THEME.ink, '#ffffff', style, FONT)
+    drawGlyph(ctx, s, x, top, box, PRINT_THEME.ink, style, FONT)
     ctx.strokeStyle = PRINT_THEME.gridStrong
     ctx.lineWidth = 1.5
     ctx.strokeRect(x, top, box * s.width, box)
@@ -72,6 +78,15 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
     ctx.fillText(s.name, x + box * s.width + 14, y + legendCell / 2, bodyW / legendCols - box * s.width - 24)
+  })
+  yarns.forEach((hex, i) => {
+    const x = side + (i % yarnCols) * 190
+    const y = yarnY + Math.floor(i / yarnCols) * 58
+    ctx.fillStyle = hex
+    ctx.fillRect(x, y, legendCell, legendCell)
+    ctx.strokeRect(x, y, legendCell, legendCell)
+    ctx.fillStyle = PRINT_THEME.ink
+    ctx.fillText(i ? `Filo ${i + 1}` : 'Filo 1, base', x + legendCell + 12, y + legendCell / 2)
   })
   return canvas
 }

@@ -121,6 +121,10 @@ Selezione editoriale di classici: nessuna fonte trovata li classifica per popola
 | Nido d'ape                        | Trecce  | da definire    |
 | Rombo aran                        | Trecce  | da definire    |
 
+Jacquard inclusi dalla v0.2, disegnati per l'app: gattini, musetti e zampette, cuori, stella nordica, abeti, zigzag a tre colori.
+
+Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) usa due colori per ferro. I passaggi lunghi vanno fermati sul retro; per grandi zone di colore si usa l'intarsio. L'app non lo segnala ancora.
+
 I nomi delle grane sono ambigui: "moss" e "seed" indicano punti diversi o lo stesso punto a seconda della fonte.
 
 ## Altre fonti

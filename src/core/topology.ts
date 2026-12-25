@@ -1,4 +1,4 @@
-import { chartWidth, stitchesInRow, type Chart } from './chart'
+import { chartWidth, colorAt, stitchesInRow, type Chart } from './chart'
 import type { Stitch } from './stitches'
 
 /** One loop on the needle after a row, linked to the loops it was pulled through. */
@@ -11,6 +11,8 @@ export interface Loop {
   purl: boolean
   /** 1 for the strand crossing in front of a cable, otherwise 0. */
   layer: 0 | 1
+  /** Yarn index, see Chart.colors. */
+  color: number
 }
 
 export interface Fabric {
@@ -18,7 +20,7 @@ export interface Fabric {
   rows: Loop[][]
 }
 
-function loopsOf(s: Stitch, col: number, from: number): Loop[] {
+function loopsOf(s: Stitch, col: number, from: number, yarn: (col: number) => number): Loop[] {
   const at = (i: number) => col + ((i + 0.5) * s.width) / s.produces
   const loop = (i: number, parents: number[], over: Partial<Loop> = {}): Loop => ({
     x: at(i),
@@ -26,6 +28,7 @@ function loopsOf(s: Stitch, col: number, from: number): Loop[] {
     stitch: s,
     purl: !!s.purl,
     layer: 0,
+    color: yarn(Math.floor(at(i))),
     ...over,
   })
 
@@ -52,10 +55,10 @@ function loopsOf(s: Stitch, col: number, from: number): Loop[] {
  */
 export function fabricLoops(chart: Chart): Fabric {
   const width = chartWidth(chart)
-  const rows = chart.rows.map((row) => {
+  const rows = chart.rows.map((row, r) => {
     let from = 0
     return stitchesInRow(row).flatMap(({ col, stitch: s }) => {
-      const loops = loopsOf(s, col, from)
+      const loops = loopsOf(s, col, from, (c) => colorAt(chart, r, c))
       from += s.consumes
       return loops
     })

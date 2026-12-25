@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { chartWidth, fillRect, headOf, landingCol, placeStitch, validate, type Cell, type Chart } from '../core/chart'
+import { chartWidth, colorAt, fillRect, headOf, isColorwork, landingCol, paintColor, placeStitch, validate, type Cell, type Chart } from '../core/chart'
+import { motifById, motifSize, stampMotif } from '../core/motifs'
 import { stitch } from '../core/stitches'
 import { drawChart } from '../render/chart'
 import { Icon } from '../ui/Icon'
 import { prepareCanvas, useSize } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
-import { useStore } from './store'
+import { activeYarn, useStore } from './store'
 
 interface View {
   cell: number
@@ -24,7 +25,8 @@ function fitView(chart: Chart, width: number, height: number): View {
   const h = chart.rows.length
   const roomW = width - LABELS.x * 2
   const roomH = height - LABELS.top - LABELS.bottom
-  const cell = clamp(Math.min(roomW / w, roomH / h), 18, 44)
+  // Pictures must be seen whole; symbols must stay readable.
+  const cell = clamp(Math.min(roomW / w, roomH / h), isColorwork(chart) ? 8 : 18, 44)
   // When it does not all fit, start from row 1, stitch 1.
   const x = cell * w > roomW ? width - LABELS.x - cell * w : (width - cell * w) / 2
   const y = cell * h > roomH ? height - LABELS.bottom - cell * h : LABELS.top + (roomH - cell * h) / 2
@@ -44,6 +46,7 @@ function keepVisible(v: View, chart: Chart, width: number, height: number): View
 type Gesture =
   | { kind: 'draw'; start: Cell; last: Cell }
   | { kind: 'fill'; start: Cell }
+  | { kind: 'stamp' }
   | { kind: 'pan'; x: number; y: number }
   | { kind: 'pinch'; distance: number; x: number; y: number }
 
@@ -54,7 +57,9 @@ export function ChartCanvas() {
   const theme = useChartTheme()
   const chart = useStore((s) => s.project.chart)
   const projectId = useStore((s) => s.project.id)
-  const { style, tool, stitchId } = useStore()
+  const color = useStore((s) => s.project.color)
+  const { style, tool, mode, stitchId, motifId, mirrored } = useStore()
+  const activeColor = useStore(activeYarn)
   const [moved, setMoved] = useState<{ projectId: string; view: View } | null>(null)
   const [cursor, setCursor] = useState<Cell | null>(null)
   const [area, setArea] = useState<{ a: Cell; b: Cell } | null>(null)
@@ -68,7 +73,22 @@ export function ChartCanvas() {
   )
   const issues = useMemo(() => validate(chart), [chart])
   const badRows = useMemo(() => new Set(issues.map((i) => i.row)), [issues])
-  const brush = tool === 'erase' ? 'k' : stitchId
+  // Colour and motif modes work on single cells, whatever stitch lies there.
+  const brush = tool === 'erase' || mode !== 'stitch' ? 'k' : stitchId
+  const ink = tool === 'erase' ? 0 : activeColor
+  const stamping = mode === 'motif' && tool === 'draw'
+
+  /** Applies the current tool to the area between two cells. */
+  const apply = (c: Chart, a: Cell, b: Cell) => (mode === 'stitch' ? fillRect(c, a, b, brush) : paintColor(c, a, b, ink))
+  /** Bottom-left cell of a motif centred on the pointer. */
+  const stampOrigin = (at: Cell): Cell => {
+    const { width, height } = motifSize(motifById(motifId))
+    return { row: at.row - Math.floor(height / 2), col: at.col - Math.floor(width / 2) }
+  }
+  const stamp = (at: Cell) => {
+    const o = stampOrigin(at)
+    useStore.getState().edit((c) => stampMotif(c, motifById(motifId), o.row, o.col, ink, mirrored))
+  }
 
   const changeView = useCallback(
     (next: View) => setMoved({ projectId, view: keepVisible(next, chart, size.width, size.height) }),
@@ -86,20 +106,32 @@ export function ChartCanvas() {
   useEffect(() => {
     if (!canvas.current || !size.width) return
     const { ctx } = prepareCanvas(canvas.current, size.width, size.height)
-    drawChart(ctx, chart, { ...view, style, theme, badRows, viewport: size })
+    drawChart(ctx, chart, { ...view, style, theme, color, badRows, viewport: size })
     const outline = (a: Cell, b: Cell) => {
       const left = view.x + Math.min(a.col, b.col) * view.cell
       const top = view.y + (chart.rows.length - 1 - Math.max(a.row, b.row)) * view.cell
-      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent')
+      ctx.strokeStyle = theme.accent
       ctx.lineWidth = 3
       ctx.strokeRect(left, top, (Math.abs(a.col - b.col) + 1) * view.cell, (Math.abs(a.row - b.row) + 1) * view.cell)
     }
     if (area) outline(area.a, area.b)
-    else if (cursor && tool !== 'move' && cursor.row < chart.rows.length) {
+    else if (cursor && stamping) {
+      const { width, height } = motifSize(motifById(motifId))
+      const o = stampOrigin(cursor)
+      const ghost = stampMotif({ construction: 'flat', rows: Array.from({ length: height }, () => Array<string>(width).fill('k')) }, motifById(motifId), 0, 0, 1, mirrored)
+      ctx.globalAlpha = 0.45
+      ctx.fillStyle = theme.accent
+      ghost.colors!.forEach((row, r) =>
+        row.forEach((on, c) => {
+          if (on) ctx.fillRect(view.x + (o.col + c) * view.cell, view.y + (chart.rows.length - 1 - o.row - r) * view.cell, view.cell, view.cell)
+        }),
+      )
+      ctx.globalAlpha = 1
+    } else if (cursor && tool !== 'move' && cursor.row < chart.rows.length) {
       const col = landingCol(chartWidth(chart), brush, cursor.col)
       if (col !== null) outline({ row: cursor.row, col }, { row: cursor.row, col: col + stitch(brush).width - 1 })
     }
-  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush])
+  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush, color, stamping, motifId, mirrored])
 
   // Wheel needs a non-passive listener to stop the page from zooming.
   useEffect(() => {
@@ -142,7 +174,7 @@ export function ChartCanvas() {
         const col = start.col + Math.floor((raw - start.col) / w) * w
         const dragged = col !== start.col || row !== start.row
         if (w > 1 && dragged && (col < 0 || col + w > chartWidth(c))) continue
-        next = placeStitch(next, row, col, brush)
+        next = mode === 'stitch' ? placeStitch(next, row, col, brush) : paintColor(next, { row, col }, { row, col }, ink)
       }
       return next
     })
@@ -168,6 +200,9 @@ export function ChartCanvas() {
       if (tool === 'fill') {
         gesture.current = { kind: 'fill', start: cell }
         setArea({ a: cell, b: cell })
+      } else if (stamping) {
+        // Placed on release, so it can be positioned first and a pinch never stamps.
+        gesture.current = { kind: 'stamp' }
       } else {
         useStore.getState().beginStroke()
         const start = { row: cell.row, col: landingCol(chartWidth(chart), brush, cell.col) ?? cell.col }
@@ -194,6 +229,8 @@ export function ChartCanvas() {
       gesture.current = { kind: 'pan', ...p }
     } else if (g?.kind === 'fill') {
       setArea({ a: g.start, b: cellAt(p.x, p.y, true)! })
+    } else if (g?.kind === 'stamp') {
+      setCursor(cellAt(p.x, p.y, true))
     } else if (g?.kind === 'draw') {
       const cell = cellAt(p.x, p.y)
       if (!cell || (cell.row === g.last.row && cell.col === g.last.col)) return
@@ -211,10 +248,14 @@ export function ChartCanvas() {
       if (cancelled) store.cancelStroke()
       else store.endStroke()
     }
+    if (g?.kind === 'stamp' && !cancelled) {
+      const p = local(e)
+      stamp(cellAt(p.x, p.y, true)!)
+    }
     if (g?.kind === 'fill') {
       const p = local(e)
       const end = cellAt(p.x, p.y, true)!
-      if (!cancelled) store.edit((c) => fillRect(c, g.start, end, stitchId))
+      if (!cancelled) store.edit((c) => apply(c, g.start, end))
       setArea(null)
     }
     // Lifting one finger of a pinch must not start drawing with the other.
@@ -237,17 +278,19 @@ export function ChartCanvas() {
       )
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      useStore.getState().edit((c) => placeStitch(c, here.row, here.col, brush))
+      if (stamping) stamp(here)
+      else if (mode === 'stitch') useStore.getState().edit((c) => placeStitch(c, here.row, here.col, brush))
+      else useStore.getState().edit((c) => paintColor(c, here, here, ink))
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
-      useStore.getState().edit((c) => placeStitch(c, here.row, here.col, 'k'))
+      useStore.getState().edit((c) => (mode === 'stitch' ? placeStitch(c, here.row, here.col, 'k') : paintColor(c, here, here, 0)))
     }
   }
 
   const cursorRow = cursor && chart.rows[cursor.row]
   const described =
     cursorRow && cursor.col < cursorRow.length
-      ? `Ferro ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}`
+      ? `Ferro ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}${isColorwork(chart) ? `, filo ${colorAt(chart, cursor.row, cursor.col) + 1}` : ''}`
       : ''
   const zoomCentre = (factor: number) => zoomAt(view, factor, size.width / 2, size.height / 2)
 
@@ -259,7 +302,7 @@ export function ChartCanvas() {
           className={`tool-${tool}`}
           tabIndex={0}
           role="application"
-          aria-label="Griglia dello schema. Frecce per spostarti, Invio per mettere il punto scelto, Canc per tornare al diritto."
+          aria-label="Griglia dello schema. Frecce per spostarti, Invio per usare lo strumento scelto, Canc per cancellare."
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={(e) => finish(e, false)}

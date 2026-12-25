@@ -6,6 +6,7 @@ const PATHS = {
   erase: 'M8 20h12M5 13l8-8 7 7-8 8H9z',
   move: 'M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  mirror: 'M12 3v18M9 7 3 17h6zM15 7l6 10h-6z',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   close: 'M6 6l12 12M18 6 6 18',

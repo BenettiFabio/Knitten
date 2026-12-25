@@ -1,12 +1,15 @@
-import { COVERED, type Chart } from './chart'
+import { COVERED, createChart, paintColor, type Chart } from './chart'
+import { motifById, stampMotif } from './motifs'
 import { stitch } from './stitches'
 
 export interface Pattern {
   id: string
   name: string
-  group: 'Base e coste' | 'Rilievo' | 'Trine' | 'Trecce'
+  group: 'Base e coste' | 'Rilievo' | 'Trine' | 'Trecce' | 'Jacquard'
   /** One repeat. */
   chart: Chart
+  /** Main yarn, for patterns that need a given contrast. */
+  color?: string
 }
 
 /** Expands ids into cells, adding the covered cells of wide stitches. */
@@ -92,6 +95,35 @@ function cablePanel(width: number, rowsPerCross: number, crosses: string[][]) {
   ])
 }
 
+const plainChart = (width: number, height: number, accents: string[]): Chart => ({ ...createChart(width, height), accents })
+
+const jacquard = (id: string, name: string, color: string, chart: Chart): Pattern => ({ id, name, group: 'Jacquard', color, chart })
+
+/** Adds full-width coloured rows. */
+const bands = (chart: Chart, rows: Record<number, number>) =>
+  Object.entries(rows).reduce(
+    (c, [row, color]) => paintColor(c, { row: Number(row), col: 0 }, { row: Number(row), col: c.rows[0]!.length - 1 }, color),
+    chart,
+  )
+
+const stamp = (chart: Chart, id: string, row: number, col: number, color = 1, mirrored = false) =>
+  stampMotif(chart, motifById(id), row, col, color, mirrored)
+
+const tricolorZigzag = (): Chart => ({
+  ...plainChart(8, 12, ['#23707a', '#e9dfcd']),
+  colors: Array.from({ length: 12 }, (_, r) => Array.from({ length: 8 }, (_, c) => Math.floor((r + Math.abs(c - 4)) / 4) % 3)),
+})
+
+const cats = () => {
+  const base = bands(plainChart(26, 22, ['#2b282d', '#b8233f']), { 0: 1, 1: 1, 19: 2, 20: 2 })
+  return stamp(stamp(base, 'cat-sitting', 2, 1), 'cat-sitting', 2, 14, 1, true)
+}
+
+const facesAndPaws = () => {
+  const base = bands(plainChart(22, 18, ['#2b282d']), { 0: 1, 17: 1 })
+  return stamp(stamp(base, 'cat-face', 3, 1), 'paw', 6, 13)
+}
+
 export const LIBRARY: Pattern[] = [
   pattern('stockinette', 'Maglia rasata', 'Base e coste', text('k', 'k')),
   pattern('reverse', 'Rasata rovescia', 'Base e coste', text('p', 'p')),
@@ -132,4 +164,11 @@ export const LIBRARY: Pattern[] = [
     ['p', 'p', ...times(6, 'k'), 'p', 'p'],
   ]),
   pattern('aran-diamond', 'Rombo aran', 'Trecce', aranDiamond()),
+
+  jacquard('cats', 'Gattini', '#e9dfcd', cats()),
+  jacquard('faces', 'Musetti e zampette', '#d4708f', facesAndPaws()),
+  jacquard('hearts', 'Cuori', '#f7f4ef', stamp(stamp(plainChart(16, 16, ['#b8233f']), 'heart', 1, 0), 'heart', 9, 8)),
+  jacquard('nordic-star', 'Stella nordica', '#23707a', stamp(plainChart(16, 16, ['#f7f4ef']), 'star', 0, 0)),
+  jacquard('trees', 'Abeti', '#f7f4ef', stamp(bands(plainChart(10, 16, ['#3f6b4c', '#b8233f']), { 0: 2, 1: 2 }), 'tree', 3, 0)),
+  jacquard('zigzag-color', 'Zigzag a tre colori', '#d9a02c', tricolorZigzag()),
 ]

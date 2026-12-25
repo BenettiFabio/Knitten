@@ -76,3 +76,22 @@ Dove non c'è soluzione la zona viene evidenziata e lo schema resta invariato.
 ## D13. Avvisi di `npm audit` su glob e minimatch (2026-12-25)
 
 Quattro avvisi moderati arrivano da `vite-plugin-pwa` (workbox-build). Riguardano solo la compilazione, non l'app pubblicata. La correzione proposta retrocede il plugin: si aspetta un aggiornamento.
+
+## D14. Jacquard anticipato alla v0.2 (2026-12-25)
+
+**Sostituisce** la parte di D9 che rimandava i colori: li ha chiesti la destinataria.
+**Scelta:** fino a 12 fili, uno per cella, combinabili con qualsiasi punto. Le celle mostrano il colore solo quando lo schema usa più di un filo, altrimenti restano bianche.
+**Figure:** timbri disegnati da noi. L'immagine di esempio di Fabio è un riferimento d'uso, non materiale da copiare.
+
+## D15. Ricetta versione 2 solo se servono i colori (2026-12-25)
+
+Le ricette a un colore restano in versione 1; quelle con più fili aggiungono `accents` e `colors`. Le versioni 1 si aprono sempre.
+
+## D16. Temi generati da una tinta (2026-12-25)
+
+**Scelta:** ogni tema definisce solo tinta e intensità; le luminosità sono comuni.
+**Perché:** un tema nuovo è una riga di CSS e il contrasto resta leggibile. Un test controlla almeno 4,5:1 in ogni tema, chiaro e scuro.
+
+## D17. Una versione per volta (2026-12-25)
+
+Richiesta di Fabio: `LISTS.md` è diviso per versioni e si lavora a una sola alla volta.

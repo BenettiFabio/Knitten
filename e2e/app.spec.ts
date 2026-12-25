@@ -117,3 +117,62 @@ test('works offline once visited', async ({ page, context }) => {
   await page.reload()
   await expect(grid(page)).toBeVisible()
 })
+
+test('jacquard: several yarns, a stamped cat, and the recipe keeps them', async ({ page }) => {
+  await newChart(page)
+  await button(page, 'Colori').click()
+  await button(page, 'Aggiungi filo').click()
+  await grid(page).focus()
+  for (const key of ['ArrowDown', 'Enter', 'ArrowLeft']) await page.keyboard.press(key)
+  await button(page, 'Filo 2').click()
+  await grid(page).focus()
+  await page.keyboard.press('Enter')
+  const { data } = await recipe(page)
+  expect(data.accents).toHaveLength(2)
+  expect(data.colors[0].slice(-3)).toEqual([0, 1, 2])
+
+  await button(page, 'Figure').click()
+  await button(page, 'Gatto seduto').click()
+  await grid(page).click()
+  const stamped = await recipe(page)
+  expect(stamped.data.colors.flat().filter((c: number) => c > 0).length).toBeGreaterThan(50)
+  await button(page, 'Annulla').click()
+  expect((await recipe(page)).data.colors).toEqual(data.colors)
+
+  await button(page, 'Progetti').click()
+  await page.getByLabel('File della ricetta').setInputFiles(stamped.path)
+  await expect(button(page, 'Filo 3')).toBeVisible()
+  expect((await recipe(page)).data).toEqual(stamped.data)
+})
+
+test('the chosen theme is remembered and readable in every mood', async ({ page }) => {
+  await button(page, 'Imposta').click()
+  for (const mood of ['Frutti di bosco', 'Bosco', 'Mare', 'Lavanda', 'Miele', 'Ardesia']) {
+    await page.getByRole('radio', { name: mood, exact: true }).check({ force: true })
+    for (const mode of ['Chiaro', 'Scuro']) {
+      await page.getByRole('radio', { name: mode, exact: true }).check()
+      const worst = await page.evaluate(() => {
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const probe = document.body.appendChild(document.createElement('i'))
+        const luminance = (token: string) => {
+          probe.style.color = `var(${token})`
+          ctx.fillStyle = getComputedStyle(probe).color
+          ctx.fillRect(0, 0, 1, 1)
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+        }
+        const pairs = [['--ink', '--ground'], ['--ink', '--raised'], ['--ink', '--paper'], ['--muted', '--ground'], ['--muted', '--raised'], ['--on-berry', '--berry-soft'], ['--on-accent', '--accent'], ['--alert', '--alert-ground']]
+        const ratios = pairs.map(([a, b]) => {
+          const [x, y] = [luminance(a!), luminance(b!)]
+          return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+        })
+        probe.remove()
+        return Math.min(...ratios)
+      })
+      expect(worst, `${mood} ${mode}`).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-mood', 'slate')
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
+})

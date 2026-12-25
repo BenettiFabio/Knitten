@@ -1,4 +1,5 @@
-import { chartWidth, stitchesInRow, type Chart } from '../core/chart'
+import { chartWidth, colorAt, isColorwork, stitchesInRow, type Chart } from '../core/chart'
+import { inkOn } from './color'
 import { drawGlyph, type SymbolStyle } from './glyphs'
 
 export const FONT = '"Nunito Variable", system-ui, sans-serif'
@@ -9,6 +10,7 @@ export interface ChartTheme {
   grid: string
   gridStrong: string
   alert: string
+  accent: string
 }
 
 export const PRINT_THEME: ChartTheme = {
@@ -17,6 +19,7 @@ export const PRINT_THEME: ChartTheme = {
   grid: '#c9b8c1',
   gridStrong: '#7d5f6f',
   alert: '#b3261e',
+  accent: '#b4205a',
 }
 
 export interface ChartDrawing {
@@ -26,6 +29,8 @@ export interface ChartDrawing {
   y: number
   style: SymbolStyle
   theme: ChartTheme
+  /** Main yarn, shown in the cells once the chart uses more than one colour. */
+  color: string
   badRows?: Set<number>
   /** Visible size, to skip what is off screen. */
   viewport?: { width: number; height: number }
@@ -36,6 +41,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
   const w = chartWidth(chart)
   const h = chart.rows.length
   const right = x + w * cell
+  const yarns = isColorwork(chart) ? [d.color, ...(chart.accents ?? [])] : null
   const bottom = y + h * cell
   const rowTop = (r: number) => y + (h - 1 - r) * cell
   const visible = (top: number) => !viewport || (top + cell > 0 && top < viewport.height)
@@ -70,7 +76,20 @@ export function drawChart(ctx: CanvasRenderingContext2D, chart: Chart, d: ChartD
     for (const { col, stitch } of stitchesInRow(row)) {
       const left = x + col * cell
       if (viewport && (left > viewport.width || left + stitch.width * cell < 0)) continue
-      drawGlyph(ctx, stitch, left, top, cell, theme.ink, theme.paper, d.style, FONT)
+      const yarn = (c: number) => yarns?.[colorAt(chart, r, c)] ?? d.color
+      if (yarns) {
+        for (let c = col; c < col + stitch.width; c++) {
+          ctx.fillStyle = yarn(c)
+          // Leaves the grid visible around each stitch, not inside wide ones.
+          const start = c === col ? 0.5 : 0
+          const end = c === col + stitch.width - 1 ? 0.5 : 0
+          ctx.fillRect(left + (c - col) * cell + start, top + 0.5, cell - start - end, cell - 1)
+        }
+      } else if (stitch.width > 1) {
+        ctx.fillStyle = theme.paper
+        ctx.fillRect(left + 1, top + 1, stitch.width * cell - 2, cell - 2)
+      }
+      drawGlyph(ctx, stitch, left, top, cell, yarns ? inkOn(yarn(col)) : theme.ink, d.style, FONT)
     }
   })
   ctx.strokeStyle = theme.gridStrong

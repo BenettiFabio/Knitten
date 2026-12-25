@@ -1,10 +1,10 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import { chartWidth } from '../core/chart'
+import { chartWidth, isColorwork } from '../core/chart'
 import { ROW_RATIO } from '../render/fabric'
 import { paintFabric } from '../render/sheet'
 import { Icon } from '../ui/Icon'
 import { prepareCanvas, useSize } from '../ui/useSize'
-import { useStore, YARNS } from './store'
+import { activeYarn, useStore, YARNS } from './store'
 
 export function FabricPane() {
   const box = useRef<HTMLDivElement>(null)
@@ -12,8 +12,14 @@ export function FabricPane() {
   const size = useSize(box)
   const chart = useDeferredValue(useStore((s) => s.project.chart))
   const color = useDeferredValue(useStore((s) => s.project.color))
-  const setColor = useStore((s) => s.setColor)
-  const [stitchSize, setStitchSize] = useState(24)
+  const setYarnColor = useStore((s) => s.setYarnColor)
+  const yarn = useStore(activeYarn)
+  const current = useStore((s) => (yarn ? s.project.chart.accents![yarn - 1]! : s.project.color))
+  const setColor = (hex: string) => setYarnColor(yarn, hex)
+  const colorwork = isColorwork(chart)
+  // Until the person zooms, pictures are shown from further away than textures.
+  const [chosenSize, setChosenSize] = useState<number | null>(null)
+  const stitchSize = chosenSize ?? (colorwork ? 12 : 24)
   const [repeat, setRepeat] = useState(true)
 
   useEffect(() => {
@@ -36,7 +42,7 @@ export function FabricPane() {
         <canvas ref={canvas} role="img" aria-label="Anteprima del tessuto lavorato" />
       </div>
       <div className="fabric-tools">
-        <div className="yarns" role="group" aria-label="Colore del filato">
+        <div className="yarns" role="group" aria-label={`Colore del filo ${yarn + 1}`}>
           {YARNS.map((y) => (
             <button
               key={y.hex}
@@ -44,23 +50,23 @@ export function FabricPane() {
               style={{ background: y.hex }}
               aria-label={y.name}
               title={y.name}
-              aria-pressed={y.hex === color}
+              aria-pressed={y.hex === current}
               onClick={() => setColor(y.hex)}
             />
           ))}
           <label className="yarn custom" title="Altro colore">
             <Icon name="plus" />
-            <input type="color" value={color} aria-label="Altro colore" onChange={(e) => setColor(e.target.value)} />
+            <input type="color" value={current} aria-label="Altro colore" onChange={(e) => setColor(e.target.value)} />
           </label>
         </div>
         <div className="fabric-view">
           <button className="chip" aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
             Ripeti motivo
           </button>
-          <button className="icon-button" disabled={!repeat || stitchSize >= 48} onClick={() => setStitchSize((s) => s + 6)} aria-label="Ingrandisci tessuto">
+          <button className="icon-button" disabled={!repeat || stitchSize >= 48} onClick={() => setChosenSize(stitchSize + 6)} aria-label="Ingrandisci tessuto">
             <Icon name="plus" />
           </button>
-          <button className="icon-button" disabled={!repeat || stitchSize <= 12} onClick={() => setStitchSize((s) => s - 6)} aria-label="Rimpicciolisci tessuto">
+          <button className="icon-button" disabled={!repeat || stitchSize <= 6} onClick={() => setChosenSize(stitchSize - 6)} aria-label="Rimpicciolisci tessuto">
             <Icon name="minus" />
           </button>
         </div>

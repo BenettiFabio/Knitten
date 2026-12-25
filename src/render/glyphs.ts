@@ -6,7 +6,7 @@ export type SymbolStyle = 'dash' | 'dot' | 'letters'
 const PLAIN_ID: Record<string, string> = { p2tog: 'k2tog', ssp: 'ssk', p3tog: 'k3tog', ptbl: 'ktbl', m1p: 'm1' }
 
 /** Draws the symbol of a stitch in a box of width*size by size, with the current colour. */
-export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: number, ink: string, paper: string, style: SymbolStyle, fontFamily: string) {
+export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: number, ink: string, style: SymbolStyle, fontFamily: string) {
   ctx.save()
   ctx.translate(x, y)
   ctx.strokeStyle = ink
@@ -29,7 +29,7 @@ export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: numbe
     if (s.id === 'k') ctx.globalAlpha = 0.38
     ctx.fillText(s.letter, (s.width * size) / 2, size * 0.54)
   } else if (s.cable) {
-    cableGlyph(ctx, s.cable, size, paper, style)
+    cableGlyph(ctx, s.cable, size, style)
   } else {
     ctx.scale(size, size)
     ctx.lineWidth = Math.max(1 / size, 0.075)
@@ -117,15 +117,12 @@ function symbol(ctx: Ctx, s: Stitch, style: SymbolStyle) {
   if (s.purl) purlMark(0.9)
 }
 
-function cableGlyph(ctx: Ctx, c: NonNullable<Stitch['cable']>, size: number, paper: string, style: SymbolStyle) {
+function cableGlyph(ctx: Ctx, c: NonNullable<Stitch['cable']>, size: number, style: SymbolStyle) {
   const n = c.front + c.back
   ctx.save()
   ctx.beginPath()
   ctx.rect(0, 0, n * size, size)
   ctx.clip()
-  ctx.fillStyle = paper
-  ctx.fillRect(1, 1, n * size - 2, size - 2)
-  ctx.fillStyle = ctx.strokeStyle
   if (c.lean === 'left') {
     ctx.translate(n * size, 0)
     ctx.scale(-1, 1)
@@ -135,19 +132,20 @@ function cableGlyph(ctx: Ctx, c: NonNullable<Stitch['cable']>, size: number, pap
     ctx.moveTo(from * size, size)
     ctx.lineTo(to * size, 0)
   }
+  // Clip away the front strand while drawing the back one, whatever the cell colour is.
+  ctx.save()
   ctx.beginPath()
-  line(c.front, 0)
-  line(n, c.back)
-  ctx.stroke()
-  ctx.beginPath()
+  ctx.rect(0, 0, n * size, size)
   ctx.moveTo(0, size)
   ctx.lineTo(c.front * size, size)
   ctx.lineTo(n * size, 0)
   ctx.lineTo(c.back * size, 0)
   ctx.closePath()
-  ctx.save()
-  ctx.fillStyle = paper
-  ctx.fill()
+  ctx.clip('evenodd')
+  ctx.beginPath()
+  line(c.front, 0)
+  line(n, c.back)
+  ctx.stroke()
   ctx.restore()
   ctx.beginPath()
   line(0, c.back)

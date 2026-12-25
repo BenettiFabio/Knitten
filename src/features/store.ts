@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { chartWidth, resize, tile, type Chart, type Construction } from '../core/chart'
+import { addYarn, changeYarn, chartWidth, isColorwork, removeYarn, resize, tile, type Chart, type Construction } from '../core/chart'
 import { LIBRARY, type Pattern } from '../core/library'
 import type { SymbolStyle } from '../render/glyphs'
 import { deleteProject, listProjects, saveProject } from '../storage/projects'
@@ -15,7 +15,9 @@ export const YARNS = [
   { name: 'Petrolio', hex: '#23707a' },
   { name: 'Glicine', hex: '#9a86c4' },
   { name: 'Panna', hex: '#e9dfcd' },
+  { name: 'Bianco', hex: '#f7f4ef' },
   { name: 'Antracite', hex: '#5a5660' },
+  { name: 'Nero', hex: '#2b282d' },
 ]
 
 const HISTORY = 200
@@ -52,11 +54,19 @@ interface State {
   /** Chart before the current drag, so a whole stroke is one undo step. */
   strokeStart: Chart | null
   tool: Tool
+  /** What the tools put on the chart: stitches, yarn colours or whole motifs. */
+  mode: 'stitch' | 'color' | 'motif'
   stitchId: string
+  /** Selected yarn: 0 is the main one. Read it through activeYarn, since undo can remove yarns. */
+  yarn: number
+  motifId: string
+  mirrored: boolean
+  /** Edits sharing a key are one undo step, e.g. while dragging in the colour picker. */
+  lastEditKey: string | null
   style: SymbolStyle
   saveFailed: boolean
   start(): Promise<void>
-  edit(change: (c: Chart) => Chart): void
+  edit(change: (c: Chart) => Chart, key?: string): void
   beginStroke(): void
   strokeEdit(change: (c: Chart) => Chart): void
   endStroke(): void
@@ -67,7 +77,13 @@ interface State {
   pickStitch(id: string): void
   setStyle(s: SymbolStyle): void
   rename(name: string): void
-  setColor(hex: string): void
+  setMode(m: State['mode']): void
+  pickYarn(index: number): void
+  pickMotif(id: string): void
+  toggleMirrored(): void
+  setYarnColor(index: number, hex: string): void
+  addYarn(): void
+  removeYarn(index: number): void
   setSize(width: number, height: number): void
   setConstruction(c: Construction): void
   open(p: Project): void
@@ -75,16 +91,22 @@ interface State {
   remove(id: string): Promise<void>
 }
 
+/** The yarn that tools and swatches act on: the main one while placing stitches. */
+export const activeYarn = (s: Pick<State, 'mode' | 'yarn' | 'project'>) =>
+  s.mode === 'stitch' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
+
 export const useStore = create<State>()((set, get) => {
-  const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null })
+  const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
   const withChart = (chart: Chart) => ({ project: { ...get().project, chart, updatedAt: Date.now() } })
-  const commit = (before: Chart) => ({ past: [...get().past.slice(1 - HISTORY), before], future: [] })
+  const commit = (before: Chart) => ({ past: [...get().past.slice(1 - HISTORY), before], future: [], lastEditKey: null })
 
   return {
     ready: false,
     ...opened(newProject('Rombi traforati', patternAsChart(LIBRARY.find((p) => p.id === 'lace-diamonds')!))),
     tool: 'draw',
     stitchId: 'p',
+    motifId: 'cat-sitting',
+    mirrored: false,
     style: readStyle(),
     saveFailed: false,
 
@@ -97,10 +119,12 @@ export const useStore = create<State>()((set, get) => {
       }
       set({ ready: true })
     },
-    edit(change) {
+    edit(change, key) {
       const before = get().project.chart
       const after = change(before)
-      if (after !== before) set({ ...withChart(after), ...commit(before) })
+      if (after === before) return
+      const same = !!key && key === get().lastEditKey
+      set({ ...withChart(after), ...(!same && commit(before)), lastEditKey: key ?? null })
     },
     beginStroke: () => set({ strokeStart: get().project.chart }),
     strokeEdit(change) {
@@ -121,16 +145,16 @@ export const useStore = create<State>()((set, get) => {
       const { past, future, project, strokeStart } = get()
       const previous = past.at(-1)
       if (!previous || strokeStart) return
-      set({ ...withChart(previous), past: past.slice(0, -1), future: [project.chart, ...future] })
+      set({ ...withChart(previous), past: past.slice(0, -1), future: [project.chart, ...future], lastEditKey: null })
     },
     redo() {
       const { past, future, project, strokeStart } = get()
       const next = future[0]
       if (!next || strokeStart) return
-      set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1) })
+      set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1), lastEditKey: null })
     },
     setTool: (tool) => set({ tool }),
-    pickStitch: (stitchId) => set({ stitchId, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
+    pickStitch: (stitchId) => set({ stitchId, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
     setStyle(style) {
       set({ style })
       try {
@@ -140,7 +164,29 @@ export const useStore = create<State>()((set, get) => {
       }
     },
     rename: (name) => set({ project: { ...get().project, name, updatedAt: Date.now() } }),
-    setColor: (color) => set({ project: { ...get().project, color, updatedAt: Date.now() } }),
+    setMode(mode) {
+      set({ mode })
+      // Colouring needs a second yarn: have one ready.
+      if (mode !== 'stitch' && !get().project.chart.accents?.length) get().addYarn()
+    },
+    pickYarn: (yarn) => set({ yarn, tool: get().tool === 'fill' ? 'fill' : 'draw' }),
+    pickMotif: (motifId) => set({ motifId, tool: 'draw' }),
+    toggleMirrored: () => set({ mirrored: !get().mirrored }),
+    setYarnColor(index, hex) {
+      if (index) get().edit((c) => changeYarn(c, index, hex), `yarn-${index}`)
+      else set({ project: { ...get().project, color: hex, updatedAt: Date.now() } })
+    },
+    addYarn() {
+      const { project } = get()
+      const used = [project.color, ...(project.chart.accents ?? [])]
+      const order = ['#2b282d', '#f7f4ef', ...YARNS.map((y) => y.hex)]
+      get().edit((c) => addYarn(c, order.find((hex) => !used.includes(hex)) ?? '#5a5660'))
+      set({ yarn: get().project.chart.accents!.length })
+    },
+    removeYarn(index) {
+      get().edit((c) => removeYarn(c, index))
+      set({ yarn: Math.max(0, index - 1) })
+    },
     setSize: (w, h) => get().edit((c) => resize(c, w, h)),
     setConstruction: (construction) => get().edit((c) => (c.construction === construction ? c : { ...c, construction })),
     open: (p) => set(opened(p)),

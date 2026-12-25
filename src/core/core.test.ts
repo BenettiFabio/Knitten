@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { COVERED, chartWidth, createChart, fillRect, placeStitch, resize, stitchesInRow, tile, validate } from './chart'
+import { addYarn, changeYarn, COLOR_LIMIT, COVERED, chartWidth, colorAt, createChart, isColorwork, paintColor, removeYarn, fillRect, placeStitch, resize, stitchesInRow, tile, validate } from './chart'
 import { LIBRARY } from './library'
+import { MOTIFS, stampMotif } from './motifs'
 import { STITCHES } from './stitches'
 import { fabricLoops } from './topology'
 
@@ -94,5 +95,51 @@ describe('topology', () => {
         expect(row.at(-1)!.x).toBeLessThan(width + 1)
       }
     }
+  })
+})
+
+describe('colours', () => {
+  const two = addYarn(addYarn(createChart(4, 3), '#111111'), '#222222')
+  const cell = (row: number, col: number) => ({ row, col })
+
+  it('paints several yarns on one row without touching the stitches', () => {
+    let c = paintColor(two, cell(1, 0), cell(1, 1), 1)
+    c = paintColor(c, cell(1, 3), cell(1, 3), 2)
+    expect(c.colors![1]).toEqual([1, 1, 0, 2])
+    expect(c.rows).toEqual(two.rows)
+    expect(paintColor(c, cell(1, 0), cell(1, 0), 1)).toBe(c)
+  })
+  it('keeps colours in place when stitches change or the chart is resized', () => {
+    const c = paintColor(two, cell(0, 3), cell(0, 3), 2)
+    expect(colorAt(placeStitch(c, 0, 0, '2/2 RC'), 0, 3)).toBe(2)
+    expect(resize(c, 6, 4).colors![0]).toEqual([0, 0, 0, 0, 0, 2])
+    expect(resize(c, 2, 1).colors).toEqual([[0, 2]])
+  })
+  it('gives stitches back to the main yarn when their yarn is removed', () => {
+    const c = paintColor(paintColor(two, cell(0, 0), cell(0, 0), 1), cell(0, 1), cell(0, 1), 2)
+    const less = removeYarn(c, 1)
+    expect(less.accents).toEqual(['#222222'])
+    expect(less.colors![0]).toEqual([0, 1, 0, 0])
+    expect(changeYarn(less, 1, '#333333').accents).toEqual(['#333333'])
+  })
+  it('stops at the yarn limit', () => {
+    let c = createChart(1, 1)
+    for (let i = 0; i < 20; i++) c = addYarn(c, '#000000')
+    expect(c.accents).toHaveLength(COLOR_LIMIT - 1)
+  })
+  it('stamps motifs the right way up, mirrored and cut at the edges', () => {
+    const m = { id: 't', name: 't', art: ['x..', 'xx.'] }
+    expect(stampMotif(two, m, 0, 0, 1).colors!.slice(0, 2)).toEqual([[1, 1, 0, 0], [1, 0, 0, 0]])
+    expect(stampMotif(two, m, 0, 0, 1, true).colors!.slice(0, 2)).toEqual([[0, 1, 1, 0], [0, 0, 1, 0]])
+    expect(stampMotif(two, m, 0, -1, 1).colors![0]).toEqual([1, 0, 0, 0])
+  })
+  it('has motifs with rows of equal width', () => {
+    for (const m of MOTIFS) expect(new Set(m.art.map((l) => l.length)).size, m.name).toBe(1)
+  })
+  it('passes yarns on to the fabric', () => {
+    const c = paintColor(two, cell(1, 2), cell(1, 2), 2)
+    expect(fabricLoops(c).rows[1]!.map((l) => l.color)).toEqual([0, 0, 2, 0])
+    expect(isColorwork(c)).toBe(true)
+    expect(isColorwork(two)).toBe(false)
   })
 })

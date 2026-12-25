@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { COLOR_LIMIT } from '../core/chart'
+import { MOTIFS, type Motif } from '../core/motifs'
 import { STITCHES, stitch, type Category, type Stitch } from '../core/stitches'
 import { FONT } from '../render/chart'
 import { drawGlyph } from '../render/glyphs'
 import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
 import { useChartTheme } from '../ui/useTheme'
-import { useStore, type Tool } from './store'
+import { activeYarn, useStore, type Tool } from './store'
 
 const TOOLS: { id: Tool; label: string; icon: IconName }[] = [
   { id: 'draw', label: 'Disegna', icon: 'draw' },
@@ -31,15 +33,72 @@ function Glyph({ s }: { s: Stitch }) {
     ctx.translate(1, 1)
     ctx.fillStyle = theme.paper
     ctx.fillRect(0, 0, s.width * size, size)
-    drawGlyph(ctx, s, 0, 0, size, theme.ink, theme.paper, style, FONT)
+    drawGlyph(ctx, s, 0, 0, size, theme.ink, style, FONT)
     ctx.strokeStyle = theme.gridStrong
     ctx.strokeRect(0, 0, s.width * size, size)
   }, [s, size, theme, style])
   return <canvas ref={ref} style={{ width: s.width * size + 2, height: size + 2 }} aria-hidden="true" />
 }
 
+function MotifPreview({ motif, mirrored }: { motif: Motif; mirrored: boolean }) {
+  const [w, h] = [motif.art[0]!.length, motif.art.length]
+  const cells = motif.art.flatMap((row, y) => [...row].flatMap((v, x) => (v === 'x' ? [`M${x} ${y}h1v1h-1z`] : [])))
+  return (
+    <svg className="motif" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <path d={cells.join('')} transform={mirrored ? `matrix(-1 0 0 1 ${w} 0)` : undefined} />
+    </svg>
+  )
+}
+
+function Yarns() {
+  const { project, tool, pickYarn, addYarn, removeYarn } = useStore()
+  const active = useStore(activeYarn)
+  const yarns = [project.color, ...(project.chart.accents ?? [])]
+  return (
+    <>
+      {yarns.map((hex, i) => (
+        <button key={i} className="stitch yarn-choice" aria-pressed={active === i && tool !== 'erase' && tool !== 'move'} onClick={() => pickYarn(i)}>
+          <i style={{ background: hex }} />
+          <span>{i ? `Filo ${i + 1}` : 'Filo 1, base'}</span>
+        </button>
+      ))}
+      <button className="stitch yarn-choice" disabled={yarns.length >= COLOR_LIMIT} onClick={addYarn}>
+        <Icon name="plus" />
+        <span>Aggiungi filo</span>
+      </button>
+      <button className="stitch yarn-choice" disabled={!active} onClick={() => removeYarn(active)}>
+        <Icon name="minus" />
+        <span>Togli filo {active ? active + 1 : ''}</span>
+      </button>
+    </>
+  )
+}
+
+function Motifs() {
+  const { motifId, pickMotif, mirrored, toggleMirrored, tool } = useStore()
+  return (
+    <>
+      <button className="stitch yarn-choice" aria-pressed={mirrored} onClick={toggleMirrored}>
+        <Icon name="mirror" />
+        <span>Specchia</span>
+      </button>
+      {MOTIFS.map((m) => (
+        <button key={m.id} className="stitch" aria-pressed={motifId === m.id && tool === 'draw'} onClick={() => pickMotif(m.id)}>
+          <MotifPreview motif={m} mirrored={mirrored} />
+          <span>{m.name}</span>
+        </button>
+      ))}
+    </>
+  )
+}
+
+const HINTS = {
+  color: 'Disegna con il filo scelto. La sua tinta si cambia dalla barra del tessuto.',
+  motif: 'Tocca lo schema per timbrare la figura con il filo scelto in Colori.',
+}
+
 export function Palette() {
-  const { tool, setTool, stitchId, pickStitch } = useStore()
+  const { tool, setTool, stitchId, pickStitch, mode, setMode } = useStore()
   const [category, setCategory] = useState<Category>(stitch(stitchId).category)
   return (
     <section className="palette" aria-label="Strumenti e punti">
@@ -53,13 +112,28 @@ export function Palette() {
       </div>
       <div className="categories" role="group" aria-label="Tipo di punto">
         {CATEGORIES.map((c) => (
-          <button key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
+          <button key={c.id} 
+            aria-pressed={mode === 'stitch' && category === c.id}
+            onClick={() => {
+              setCategory(c.id)
+              setMode('stitch')
+            }}
+          >
             {c.label}
           </button>
         ))}
+        <button aria-pressed={mode === 'color'} onClick={() => setMode('color')}>
+          Colori
+        </button>
+        <button aria-pressed={mode === 'motif'} onClick={() => setMode('motif')}>
+          Figure
+        </button>
       </div>
-      <div className="stitches" role="group" aria-label="Punti">
-        {STITCHES.filter((s) => s.category === category).map((s) => (
+      {mode !== 'stitch' && <p className="palette-hint">{HINTS[mode]}</p>}
+      <div className="stitches" role="group" aria-label={{ stitch: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
+        {mode === 'color' && <Yarns />}
+        {mode === 'motif' && <Motifs />}
+        {mode === 'stitch' && STITCHES.filter((s) => s.category === category).map((s) => (
           <button
             key={s.id}
             className="stitch"

@@ -14,7 +14,7 @@ Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING
 
 ## Stato
 
-Editor a simboli funzionante (v0.1). Le attività aperte sono in `LISTS.md`.
+Editor a simboli e jacquard funzionante (v0.2). Le attività aperte sono in `LISTS.md`.
 
 | Comando | Cosa fa |
 | --- | --- |
@@ -46,6 +46,8 @@ src/
 - Una riga è lavorabile se il totale `consumes` è uguale al totale `produces` della riga sotto.
 - Le celle "nessuna maglia" occupano spazio ma non contano come maglie.
 - Uno schema non valido si può salvare. Va segnalato dove e perché, mai corretto di nascosto.
+
+- Il colore sta in `Chart.colors`, separato dai punti: un filo per cella, 0 è quello di base. Colorare non cambia i punti e viceversa.
 
 ## Convenzioni
 
