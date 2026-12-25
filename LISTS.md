@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-25. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v0.4 online, poi v1.0.**
+**Adesso: far provare la v1.0 alla destinataria.**
 
 ## Da fare con Fabio
 
@@ -56,15 +56,16 @@ Dalle prime prove di Fabio sul telefono.
 - [x] Strumento corda: trascinarla e ricavare gli incroci
 - [x] Strumento treccia 2/2, a destra e a sinistra
 - [x] Evidenziare le zone non convertibili, con il motivo
-- [ ] Prova delle corde e dei fori con il dito, su telefono reale
+- [x] Prova sul tessuto con il dito, su telefono reale (Fabio)
 
 ## v1.0 Pronta da usare sul serio
 
-- [ ] Istruzioni scritte ferro per ferro
-- [ ] Modalità lavoro: contaferri e ferro corrente evidenziato
-- [ ] Misure in centimetri dal campione
+- [x] Istruzioni scritte ferro per ferro
+- [x] Modalità lavoro: contaferri e ferro corrente evidenziato
+- [x] Misure in centimetri dal campione, e maglie da avviare
 - [ ] Correzioni dopo le prove della destinataria
-- [ ] Esporta tutto: progetti e figure personali in un unico file (serve prima del passaggio)
+- [x] Esporta tutto: progetti e figure personali in un unico file (serve prima del passaggio)
+- [ ] Far leggere istruzioni e spiegazioni dei punti a chi lavora a maglia
 - [ ] Passaggio al suo account GitHub
 
 ## v2.0 Uncinetto

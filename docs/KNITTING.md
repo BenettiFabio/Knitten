@@ -80,6 +80,14 @@ Avvio, chiusura e maglia rimasta dopo la chiusura (CYC). Rimandati \*: nupp, mag
 
 I simboli non sono universali: ogni schema esportato deve avere la propria legenda.
 
+## Istruzioni scritte
+
+- Si scrive ciò che fanno le mani: in piano i ferri di ritorno usano la colonna "Sul rovescio".
+- `*...* per n volte` è una sequenza ripetuta nel ferro; `[...]` è il riquadro di ripetizione.
+- L'accavallata semplice è spiegata come passa 1, lavora 1, accavalla. Il simbolo CYC è ssk: stessa inclinazione, aspetto quasi uguale.
+- La nocciolina ha molte varianti: ne è spiegata una comune.
+- Le spiegazioni sono in `HOW`, in `src/core/instructions.ts`, e vanno riviste da chi lavora a maglia.
+
 ## Tipi di lavorazione
 
 | Tipo                                   | Contenuto                                      | Fase        |

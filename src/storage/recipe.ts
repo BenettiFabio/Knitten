@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { COLOR_LIMIT, COVERED, isColorwork, MAX_SIZE, type Chart } from '../core/chart'
+import { GAUGE_LIMIT, type Gauge } from '../core/gauge'
+import type { Progress } from '../core/progress'
 import { isStitchId, stitch } from '../core/stitches'
 
 export interface Project {
@@ -8,6 +10,9 @@ export interface Project {
   color: string
   updatedAt: number
   chart: Chart
+  gauge?: Gauge
+  /** Row reached while knitting. Stays on the device, it is not part of the recipe. */
+  progress?: Progress
 }
 
 const row = z
@@ -28,6 +33,8 @@ const row = z
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i)
 
+const perTen = z.number().min(1).max(GAUGE_LIMIT)
+
 const recipeSchema = z.object({
   format: z.literal('knitting-project'),
   schemaVersion: z.union([z.literal(1), z.literal(2)]),
@@ -43,6 +50,8 @@ const recipeSchema = z.object({
   /** Since version 2: additional yarns, and the yarn of each cell (0 is yarnColor). */
   accents: z.array(hex).max(COLOR_LIMIT - 1).optional(),
   colors: z.array(z.array(z.number().int().min(0))).optional(),
+  /** Stitches and rows in 10 cm. Older versions of the app ignore it. */
+  gauge: z.object({ stitches: perTen, rows: perTen }).optional(),
   /** The part to repeat, in cells. */
   repeat: z.object({ row: z.number().int().min(0), col: z.number().int().min(0), width: z.number().int().min(1), height: z.number().int().min(1) }).optional(),
 }).refine(
@@ -58,7 +67,7 @@ export function toRecipe(p: Project): string {
   // Single-colour recipes stay readable by the first version of the app.
   const colored = isColorwork(p.chart) || accents.length > 0
   const head = JSON.stringify(
-    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }) },
+    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }), ...(p.gauge && { gauge: p.gauge }) },
     null,
     2,
   )
@@ -69,19 +78,26 @@ export function toRecipe(p: Project): string {
 
 export class RecipeError extends Error {}
 
-export function fromRecipe(text: string): Omit<Project, 'id' | 'updatedAt'> {
-  let data: unknown
+export type Recipe = Pick<Project, 'name' | 'color' | 'chart' | 'gauge'>
+
+export function parseFile(text: string): unknown {
   try {
-    data = JSON.parse(text)
+    return JSON.parse(text)
   } catch {
     throw new RecipeError('Questo file non è una ricetta. Scegli un file che finisce con .knit.json.')
   }
+}
+
+export const fromRecipe = (text: string): Recipe => readRecipe(parseFile(text))
+
+/** Checks data that comes from outside the app. */
+export function readRecipe(data: unknown): Recipe {
   const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion
   if (typeof version === 'number' && version > 2) {
     throw new RecipeError("La ricetta viene da una versione più recente. Aggiorna l'app e riprova.")
   }
   const parsed = recipeSchema.safeParse(data)
   if (!parsed.success) throw new RecipeError('La ricetta è incompleta o contiene punti che questa app non conosce.')
-  const { name, yarnColor, construction, rows, colors, accents, repeat } = parsed.data
-  return { name: name.trim() || 'Senza nome', color: yarnColor, chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
+  const { name, yarnColor, construction, rows, colors, accents, repeat, gauge } = parsed.data
+  return { name: name.trim() || 'Senza nome', color: yarnColor, ...(gauge && { gauge }), chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
 }

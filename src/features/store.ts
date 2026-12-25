@@ -5,9 +5,12 @@ import { areaBetween, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
 import { MOTIFS, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
+import type { Gauge } from '../core/gauge'
+import type { Progress } from '../core/progress'
 import type { SymbolStyle } from '../render/glyphs'
 import { deleteMotif, deleteProject, listMotifs, listProjects, saveMotif, saveProject } from '../storage/projects'
-import type { Project } from '../storage/recipe'
+import type { Backup } from '../storage/backup'
+import type { Project, Recipe } from '../storage/recipe'
 
 export type Tool = 'draw' | 'fill' | 'erase' | 'select' | 'move'
 
@@ -36,11 +39,12 @@ export function patternAsChart(p: Pattern): Chart {
   return tile(p.chart, across, up)
 }
 
-const newProject = (name: string, chart: Chart, color = YARNS[0]!.hex): Project => ({
+const newProject = ({ name, chart, color = YARNS[0]!.hex, gauge }: Omit<Recipe, 'color'> & { color?: string }): Project => ({
   id: crypto.randomUUID(),
   name,
   color,
   chart,
+  ...(gauge && { gauge }),
   updatedAt: Date.now(),
 })
 
@@ -85,6 +89,8 @@ interface State {
   wide: boolean
   /** On small screens the wide view tucks stitches and yarns away until asked for. */
   drawer: boolean
+  /** Knitting along: the chart is read row by row and cannot be changed. */
+  working: boolean
   start(): Promise<void>
   edit(change: (c: Chart) => Chart, key?: string): void
   beginStroke(): void
@@ -116,7 +122,12 @@ interface State {
   setSize(width: number, height: number): void
   setConstruction(c: Construction): void
   open(p: Project): void
-  create(name: string, chart: Chart, color?: string): void
+  create(recipe: Omit<Recipe, 'color'> & { color?: string }): void
+  setGauge(g: Gauge | undefined): void
+  setProgress(p: Progress): void
+  setWorking(on: boolean): void
+  /** Adds what a backup holds, never replacing anything. */
+  restore(b: Backup): Promise<{ projects: number; motifs: number; already: number }>
   remove(id: string): Promise<void>
 }
 
@@ -131,7 +142,7 @@ export const useStore = create<State>()((set, get) => {
 
   return {
     ready: false,
-    ...opened(newProject('Rombi traforati', patternAsChart(LIBRARY.find((p) => p.id === 'lace-diamonds')!))),
+    ...opened(newProject({ name: 'Rombi traforati', chart: patternAsChart(LIBRARY.find((p) => p.id === 'lace-diamonds')!) })),
     tool: 'draw',
     stitchId: 'p',
     surface: 'chart',
@@ -144,6 +155,7 @@ export const useStore = create<State>()((set, get) => {
     saveFailed: false,
     wide: false,
     drawer: false,
+    working: false,
 
     async start() {
       try {
@@ -252,7 +264,25 @@ export const useStore = create<State>()((set, get) => {
     setSize: (w, h) => get().edit((c) => resize(c, w, h)),
     setConstruction: (construction) => get().edit((c) => (c.construction === construction ? c : { ...c, construction })),
     open: (p) => set(opened(p)),
-    create: (name, chart, color) => set(opened(newProject(name, chart, color ?? get().project.color))),
+    create: (recipe) => set(opened(newProject({ ...recipe, color: recipe.color ?? get().project.color }))),
+    setGauge: (gauge) => set({ project: { ...get().project, gauge, updatedAt: Date.now() } }),
+    setProgress: (progress) => set({ project: { ...get().project, progress, updatedAt: Date.now() } }),
+    setWorking: (working) => set({ working }),
+    async restore(backup) {
+      const known = new Map((await listProjects()).map((p) => [p.id, p]))
+      let already = 0
+      for (const p of backup.projects) {
+        const mine = known.get(p.id)
+        if (mine?.updatedAt === p.updatedAt) already++
+        // Same project, changed since: keep both.
+        else await saveProject(mine ? { ...p, id: crypto.randomUUID(), name: `${p.name.slice(0, 72)} (copia)` } : p)
+      }
+      const own = new Set(get().ownMotifs.map((m) => m.id))
+      const motifs = backup.motifs.filter((m) => !own.has(m.id))
+      for (const m of motifs) await saveMotif(m)
+      set({ ownMotifs: [...get().ownMotifs, ...motifs] })
+      return { projects: backup.projects.length - already, motifs: motifs.length, already }
+    },
     remove: (id) => deleteProject(id),
   }
 })

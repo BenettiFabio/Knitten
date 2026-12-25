@@ -5,11 +5,14 @@ import type { SymbolStyle } from '../render/glyphs'
 import { paintFabric, renderSheet } from '../render/sheet'
 import { canvasToPdf, canvasToPng, fileName, saveFile } from '../storage/files'
 import { listProjects } from '../storage/projects'
-import { fromRecipe, RecipeError, toRecipe, type Project } from '../storage/recipe'
+import { isBackup, readBackup, toBackup } from '../storage/backup'
+import { parseFile, readRecipe, RecipeError, toRecipe, type Project } from '../storage/recipe'
 import { Dialog } from '../ui/Dialog'
-import { Icon } from '../ui/Icon'
 import { applyAppearance, MOODS, readAppearance, type Appearance } from '../ui/appearance'
 import { prepareCanvas } from '../ui/useSize'
+import { instructionLines } from './InstructionsDialog'
+import { GaugeSection } from './GaugeSection'
+import { Stepper } from './Stepper'
 import { patternAsChart, saveNow, useStore } from './store'
 
 interface Props {
@@ -41,7 +44,7 @@ export function LibraryDialog({ onClose }: Props) {
               <button
                 key={p.id}
                 onClick={() => {
-                  create(p.name, patternAsChart(p), p.color)
+                  create({ name: p.name, chart: patternAsChart(p), color: p.color })
                   onClose()
                 }}
               >
@@ -57,10 +60,11 @@ export function LibraryDialog({ onClose }: Props) {
 }
 
 export function ProjectsDialog({ onClose }: Props) {
-  const { project, open, create, remove } = useStore()
+  const { project, open, create, remove, restore, ownMotifs } = useStore()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const file = useRef<HTMLInputElement>(null)
 
   const refresh = () =>
@@ -73,12 +77,36 @@ export function ProjectsDialog({ onClose }: Props) {
   useEffect(() => void refresh(), [])
 
   const importFile = async (f: File) => {
+    setError('')
+    setMessage('')
     try {
-      const recipe = fromRecipe(await f.text())
-      create(recipe.name, recipe.chart, recipe.color)
-      onClose()
+      const data = parseFile(await f.text())
+      if (!isBackup(data)) {
+        create(readRecipe(data))
+        onClose()
+        return
+      }
+      await saveNow()
+      const added = await restore(readBackup(data))
+      await refresh()
+      const parts = [`Progetti aggiunti: ${added.projects}.`, `Figure aggiunte: ${added.motifs}.`]
+      if (added.already) parts.push(`Progetti che avevi già: ${added.already}.`)
+      setMessage(parts.join(' '))
     } catch (e) {
       setError(e instanceof RecipeError ? e.message : 'Non riesco a leggere questo file. Riprova.')
+    }
+  }
+
+  const exportAll = async () => {
+    setError('')
+    try {
+      await saveNow()
+      const now = new Date()
+      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => `${n}`.padStart(2, '0')).join('-')
+      await saveFile(`knitten-copia-${day}.knit.json`, new Blob([toBackup(await listProjects(), ownMotifs)], { type: 'application/json' }))
+      setMessage('Copia pronta: contiene tutti i progetti e le tue figure.')
+    } catch {
+      setError('La copia non è stata salvata. Riprova.')
     }
   }
 
@@ -88,14 +116,17 @@ export function ProjectsDialog({ onClose }: Props) {
         <button
           className="primary"
           onClick={() => {
-            create('Nuovo schema', createChart(20, 20))
+            create({ name: 'Nuovo schema', chart: createChart(20, 20) })
             onClose()
           }}
         >
           Nuovo schema
         </button>
         <button className="secondary" onClick={() => file.current!.click()}>
-          Apri una ricetta
+          Apri un file
+        </button>
+        <button className="secondary" onClick={() => void exportAll()}>
+          Esporta tutto
         </button>
         <input
           ref={file}
@@ -113,6 +144,11 @@ export function ProjectsDialog({ onClose }: Props) {
       {error && (
         <p className="error" role="alert">
           {error}
+        </p>
+      )}
+      {message && (
+        <p className="notice" role="status">
+          {message}
         </p>
       )}
       <ul className="projects">
@@ -150,7 +186,8 @@ export function ProjectsDialog({ onClose }: Props) {
         ))}
       </ul>
       <p className="hint">
-        I progetti restano solo su questo dispositivo. Per portarli altrove, o per averne una copia, scarica la ricetta.
+        I progetti restano solo su questo dispositivo. Ogni tanto usa Esporta tutto e conserva il file: con Apri un file ritrovi progetti e figure,
+        anche su un altro dispositivo.
       </p>
     </Dialog>
   )
@@ -197,10 +234,10 @@ export function ExportDialog({ onClose }: Props) {
             Scarica immagine
           </button>
           <p>Tessuto, schema e legenda in un PNG. Comoda da tenere sul telefono.</p>
-          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', async () => canvasToPdf(await sheet()))}>
+          <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', async () => canvasToPdf(await sheet(), instructionLines(project)))}>
             Scarica PDF
           </button>
-          <p>Lo stesso foglio in A4, da stampare.</p>
+          <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte ferro per ferro.</p>
           <button
             className="secondary"
             disabled={!!busy}
@@ -208,41 +245,13 @@ export function ExportDialog({ onClose }: Props) {
           >
             Scarica ricetta
           </button>
-          <p>Il file per continuare su un altro dispositivo. Aprilo da Progetti, Apri una ricetta.</p>
+          <p>Il file per continuare su un altro dispositivo. Aprilo da Progetti, Apri un file.</p>
           <p role="status" className="message">
             {busy ? `${busy}: preparo il file…` : message}
           </p>
         </div>
       </div>
     </Dialog>
-  )
-}
-
-function Stepper({ label, value, onChange }: { label: string; value: number; onChange(v: number): void }) {
-  return (
-    <div className="stepper">
-      <span>{label}</span>
-      <button className="icon-button" disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label={`Meno ${label.toLowerCase()}`}>
-        <Icon name="minus" />
-      </button>
-      <input
-        type="number"
-        min={1}
-        max={MAX_SIZE}
-        aria-label={label}
-        key={value}
-        defaultValue={value}
-        onBlur={(e) => {
-          const v = Math.round(Number(e.target.value))
-          if (v >= 1 && v <= MAX_SIZE) onChange(v)
-          else e.target.value = `${value}`
-        }}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      />
-      <button className="icon-button" disabled={value >= MAX_SIZE} onClick={() => onChange(value + 1)} aria-label={`Più ${label.toLowerCase()}`}>
-        <Icon name="plus" />
-      </button>
-    </div>
   )
 }
 
@@ -272,10 +281,11 @@ export function SettingsDialog({ onClose }: Props) {
   }
   return (
     <Dialog title="Impostazioni" onClose={onClose}>
-      <h3>Misure</h3>
-      <Stepper label="Maglie" value={w} onChange={(v) => setSize(v, h)} />
-      <Stepper label="Ferri" value={h} onChange={(v) => setSize(w, v)} />
+      <h3>Dimensioni</h3>
+      <Stepper label="Maglie" max={MAX_SIZE} value={w} onChange={(v) => setSize(v, h)} />
+      <Stepper label="Ferri" max={MAX_SIZE} value={h} onChange={(v) => setSize(w, v)} />
       <p className="hint">Le maglie si aggiungono a sinistra e i ferri in alto. Puoi sempre annullare.</p>
+      <GaugeSection />
       <Choice<Construction>
         legend="Lavorazione"
         value={project.chart.construction}

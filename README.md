@@ -14,6 +14,10 @@ Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funz
 - 31 schemi pronti
 - Pensata per il telefono: un dito disegna, due dita spostano, schema a tutto schermo
 - Sei temi colore, chiari e scuri
+- Istruzioni scritte ferro per ferro, da copiare o stampare
+- Contaferri che ricorda il punto raggiunto
+- Misure in centimetri e maglie da avviare, a partire dal campione
+- Esporta tutto: una copia di progetti e figure in un unico file
 - Download di immagine, PDF e ricetta `.knit.json` da riaprire su un altro dispositivo
 
 I progetti restano sul dispositivo: nessun account e nessun server.

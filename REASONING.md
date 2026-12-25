@@ -137,3 +137,22 @@ Una diminuzione a destra diventa a sinistra, un incrocio cambia verso. Per avere
 - **Treccia:** 4 maglie, incrocio 2/2 ogni 4 ferri.
 
 **Precisa D5:** dove un gesto non è lavorabile restano invariate solo le celle in conflitto, segnate in rosso con il motivo; il resto viene disegnato.
+
+## D26. Istruzioni ricavate dallo schema (2026-12-26)
+
+**Scelta:** le istruzioni non si modificano a mano: si calcolano sempre dallo schema. Un test le rilegge al contrario e ritrova ogni schema pronto.
+**Perché:** due versioni modificabili dello stesso schema finirebbero per contraddirsi.
+
+## D27. Contaferri (2026-12-26)
+
+**Scelta:** mentre si lavora lo schema si sposta ma non si modifica. Il punto raggiunto si salva con il progetto sul dispositivo e non entra nella ricetta: chi la riceve parte dall'inizio. Lo schermo resta acceso dove il browser lo permette.
+**Attenzione:** se in piano si ripete un numero dispari di ferri, a ogni ripetizione il diritto e il rovescio del lavoro si scambiano. Il contaferri ne tiene conto; il testo scritto lo segnala.
+
+## D28. Campione (2026-12-26)
+
+Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare `schemaVersion`: le versioni precedenti lo ignorano. Le maglie da avviare sono arrotondate a ripetizioni intere, con i bordi contati una volta.
+
+## D29. Esporta tutto non sovrascrive mai (2026-12-26)
+
+**Scelta:** formato separato (`knitting-project-backup`). Riaprendolo, i progetti già presenti e uguali si saltano; quelli modificati dopo si affiancano come "(copia)".
+**Perché:** mai perdere lavoro.

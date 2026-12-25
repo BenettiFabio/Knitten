@@ -415,3 +415,85 @@ test('a finger draws a strand on the fabric, two fingers still only move', async
   const { data } = await recipe(page)
   expect(data.rows.filter((r: string[]) => r.join(' ').includes('p k k p')).length).toBeGreaterThan(4)
 })
+
+test('knitting along: the row counter remembers the place', async ({ page }) => {
+  await button(page, 'Lavora').click()
+  const panel = page.getByLabel('Lavoro in corso')
+  await expect(panel).toContainText('Ferro 1 di 12')
+  await expect(panel).toContainText('Diritto del lavoro')
+  await button(page, 'Ferro fatto').click()
+  await expect(panel).toContainText('20 rovesci')
+  await button(page, 'Ferro fatto').click()
+  await button(page, 'Indietro').click()
+  await expect(panel).toContainText('Ferro 2 di 12')
+  // Dragging the chart moves it, and never draws.
+  const box = (await grid(page).boundingBox())!
+  await page.mouse.move(box.x + 150, box.y + 60)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 100, box.y + 80, { steps: 3 })
+  await page.mouse.up()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const request = indexedDB.open('knitting-project')
+            request.onsuccess = () => {
+              const all = request.result.transaction('projects').objectStore('projects').getAll()
+              all.onsuccess = () => {
+                request.result.close()
+                resolve(all.result[0]?.progress?.row)
+              }
+            }
+          }),
+      ),
+    )
+    .toBe(1)
+  await page.reload()
+  await expect(button(page, 'Annulla')).toBeDisabled()
+  await button(page, 'Lavora').click()
+  await expect(panel).toContainText('Ferro 2 di 12')
+  for (let i = 0; i < 10; i++) await button(page, 'Ferro fatto').click()
+  await button(page, 'Fatto, ripeti dal 1').click()
+  await expect(panel).toContainText('Ripetizione 2')
+  await button(page, 'Tutte le istruzioni').click()
+  await expect(page.getByRole('dialog')).toContainText('Avvia 20 maglie')
+  await expect(page.getByRole('dialog')).toContainText('accavallata semplice: passa 1 maglia')
+  await button(page, 'Chiudi').click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  await button(page, 'Esci').click()
+  await expect(button(page, 'Disegna')).toBeVisible()
+})
+
+test('a swatch gives sizes in centimetres', async ({ page }) => {
+  await button(page, 'Imposta').click()
+  await button(page, 'Inserisci il campione').click()
+  const stitches = page.getByLabel('Maglie in 10 cm', { exact: true })
+  await stitches.fill('20')
+  await stitches.press('Enter')
+  await expect(page.getByRole('dialog')).toContainText('10 cm di larghezza')
+  await expect(page.getByRole('dialog')).toContainText('Avvia 80 maglie')
+  await button(page, 'Chiudi').click()
+  expect((await recipe(page)).data.gauge).toEqual({ stitches: 20, rows: 30 })
+})
+
+test('export everything, then find it on another device', async ({ page, browser }) => {
+  await button(page, 'Schemi pronti').click()
+  await button(page, 'Gattini').click()
+  await button(page, 'Schemi pronti').click()
+  await button(page, 'Rombo aran').click()
+  await button(page, 'Progetti').click()
+  const download = page.waitForEvent('download')
+  await button(page, 'Esporta tutto').click()
+  const path = await (await download).path()
+
+  const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
+  await other.goto('http://localhost:4179/')
+  await button(other, 'Progetti').click()
+  await other.getByLabel('File della ricetta').setInputFiles(path)
+  await expect(other.locator('.notice')).toContainText('Progetti aggiunti: 2')
+  await expect(other.locator('.project strong')).toContainText(['Rombo aran', 'Gattini'])
+  await other.getByLabel('File della ricetta').setInputFiles(path)
+  await expect(other.locator('.notice')).toContainText('Progetti che avevi già: 2')
+  await other.context().close()
+})

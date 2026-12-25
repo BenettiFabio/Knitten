@@ -3,6 +3,7 @@ import { chartWidth, colorAt, fillRect, headOf, isColorwork, landingCol, paintCo
 import { pasteClip } from '../core/clip'
 import { motifSize, stampMotif } from '../core/motifs'
 import { addHole, holeRow, isHole, removeHole, traceShape, type Shaped } from '../core/shapes'
+import { onWrongSide, placeIn } from '../core/progress'
 import { stitch } from '../core/stitches'
 import { fabricLoops } from '../core/topology'
 import { drawChart, drawPiece } from '../render/chart'
@@ -95,8 +96,14 @@ export function ChartCanvas() {
   const chart = useStore((s) => s.project.chart)
   const projectId = useStore((s) => s.project.id)
   const color = useStore((s) => s.project.color)
-  const { style, tool, mode, stitchId, mirrored, clip, select, surface, setSurface, shape } = useStore()
-  const onFabric = surface === 'fabric'
+  const { style, mode, stitchId, mirrored, clip, select, surface, setSurface, shape, working } = useStore()
+  // While knitting the chart can only be moved.
+  const tool = useStore((s) => (s.working ? 'move' : s.tool))
+  const progress = useStore((s) => s.project.progress)
+  const place = useMemo(() => (working ? placeIn(chart, progress) : null), [working, chart, progress])
+  const current = place?.row
+  const fromLeft = !!place && onWrongSide(chart, place)
+  const onFabric = surface === 'fabric' && !working
   const ratio = onFabric ? ROW_RATIO : 1
   const motif = useStore(activeMotif)
   const selected = useSelectedArea()
@@ -168,6 +175,17 @@ export function ChartCanvas() {
     [changeView],
   )
 
+  // Brings the row being knitted to the middle, from the side where it starts.
+  useEffect(() => {
+    if (current === undefined || !size.width) return
+    changeView((v) => {
+      const w = chartWidth(chart) * v.cell
+      const room = size.width - LABELS.x * 2
+      const x = w <= room ? (size.width - w) / 2 : fromLeft ? LABELS.x : size.width - LABELS.x - w
+      return { ...v, x, y: size.height / 2 - (chart.rows.length - current - 0.5) * v.cell }
+    })
+  }, [current, fromLeft, chart, size, changeView])
+
   useEffect(() => {
     if (!canvas.current || !size.width) return
     const { ctx } = prepareCanvas(canvas.current, size.width, size.height)
@@ -175,6 +193,17 @@ export function ChartCanvas() {
     if (fabric) drawPiece(ctx, chart, fabric, drawing)
     else drawChart(ctx, chart, drawing)
     const topOf = (row: number) => view.y + (chart.rows.length - 1 - row) * rowH
+    if (current !== undefined) {
+      const [left, width] = [view.x, chartWidth(chart) * view.cell]
+      ctx.fillStyle = theme.paper
+      ctx.globalAlpha = 0.62
+      ctx.fillRect(left, view.y, width, topOf(current) - view.y)
+      ctx.fillRect(left, topOf(current) + rowH, width, current * rowH)
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = theme.accent
+      ctx.lineWidth = 3
+      ctx.strokeRect(left, topOf(current), width, rowH)
+    }
     if (problem) {
       ctx.fillStyle = theme.alert
       ctx.strokeStyle = theme.paper
@@ -221,7 +250,7 @@ export function ChartCanvas() {
       if (shaping && shape === 'hole') outline({ row: holeRow(chart, cursor.row), col: cursor.col }, { row: holeRow(chart, cursor.row), col: cursor.col })
       else if (col !== null) outline({ row: cursor.row, col }, { row: cursor.row, col: col + stitch(brush).width - 1 })
     }
-  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush, color, stamping, motif, mirrored, selected, pasting, clip, fabric, rowH, problem, anchor, shaping, shape])
+  }, [chart, view, size, style, theme, badRows, cursor, area, tool, brush, color, stamping, motif, mirrored, selected, pasting, clip, fabric, rowH, problem, anchor, shaping, shape, current])
 
   // Wheel needs a non-passive listener to stop the page from zooming.
   useEffect(() => {
@@ -446,6 +475,7 @@ export function ChartCanvas() {
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (working) return
     const step = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]
     const here = cursor ?? { row: 0, col: chartWidth(chart) - 1 }
     if (step) {
@@ -497,7 +527,7 @@ export function ChartCanvas() {
           className={`tool-${tool}`}
           tabIndex={0}
           role="application"
-          aria-label={`${onFabric ? 'Tessuto da disegnare' : 'Griglia dello schema'}. Frecce per spostarti, Invio per usare lo strumento scelto, Canc per cancellare.`}
+          aria-label={working ? 'Schema con il ferro in corso evidenziato' : `${onFabric ? 'Tessuto da disegnare' : 'Griglia dello schema'}. Frecce per spostarti, Invio per usare lo strumento scelto, Canc per cancellare.`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={(e) => finish(e, false)}
@@ -505,14 +535,14 @@ export function ChartCanvas() {
           onPointerLeave={() => !pointers.current.size && setCursor(null)}
           onKeyDown={onKeyDown}
         />
-        <button className="surface" aria-label={onFabric ? 'Torna allo schema' : 'Disegna sul tessuto'} onClick={() => setSurface(onFabric ? 'chart' : 'fabric')}>
+        {!working && <button className="surface" aria-label={onFabric ? 'Torna allo schema' : 'Disegna sul tessuto'} onClick={() => setSurface(onFabric ? 'chart' : 'fabric')}>
           <Icon name={onFabric ? 'grid' : 'fabric'} />
           <span>
             <span className="long">{onFabric ? 'Torna allo ' : 'Disegna sul '}</span>
             {onFabric ? 'schema' : 'tessuto'}
           </span>
-        </button>
-        {hint && (
+        </button>}
+        {hint && !working && (
           <p className="touch-hint">
             Un dito disegna, due dita spostano e ingrandiscono.
             <button className="icon-button" onClick={dismissHint} aria-label="Ho capito">
@@ -521,8 +551,8 @@ export function ChartCanvas() {
           </p>
         )}
       </div>
-      <div className={issues.length || problem ? 'status has-issues' : 'status'}>
-        <ChartStatus chart={chart} issues={issues} problem={problem?.message} />
+      <div className={!working && (issues.length || problem) ? 'status has-issues' : 'status'}>
+        {!working && <ChartStatus chart={chart} issues={issues} problem={problem?.message} />}
         <div className="zoom" role="group" aria-label="Vista dello schema">
           {wide && (
             <>
@@ -543,9 +573,9 @@ export function ChartCanvas() {
           <button className="icon-button" onClick={() => setMoved(null)} aria-label="Adatta allo schermo">
             <Icon name="fit" />
           </button>
-          <button className="icon-button widen" onClick={() => setWide(!wide)} aria-label={wide ? 'Mostra menu e tessuto' : 'Schema a tutto schermo'}>
+          {!working && <button className="icon-button widen" onClick={() => setWide(!wide)} aria-label={wide ? 'Mostra menu e tessuto' : 'Schema a tutto schermo'}>
             <Icon name={wide ? 'shrink' : 'expand'} />
-          </button>
+          </button>}
         </div>
       </div>
       <p className="visually-hidden" aria-live="polite">

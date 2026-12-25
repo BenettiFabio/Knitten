@@ -4,12 +4,13 @@ import { ChartCanvas } from './ChartCanvas'
 import { ExportDialog, LibraryDialog, ProjectsDialog, SettingsDialog } from './dialogs'
 import { FabricPane } from './FabricPane'
 import { Palette } from './Palette'
+import { WorkPanel } from './WorkPanel'
 import { autosave, useStore } from './store'
 
 const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog }
 
 export function App() {
-  const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide } = useStore()
+  const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide, working, setWorking } = useStore()
   const [dialog, setDialog] = useState<keyof typeof DIALOGS | null>(null)
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !dialog) setWide(false)
-      if (!(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input')) return
+      if (working || !(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input')) return
       const key = e.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
       e.preventDefault()
@@ -29,11 +30,11 @@ export function App() {
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [dialog, undo, redo, setWide])
+  }, [dialog, undo, redo, setWide, working])
 
   const Open = dialog && DIALOGS[dialog]
   return (
-    <div className="app" data-ready={ready} data-wide={wide} inert={!ready}>
+    <div className="app" data-ready={ready} data-wide={wide && !working} data-working={working} inert={!ready}>
       <header className="top">
         <input
           className="name"
@@ -65,6 +66,10 @@ export function App() {
             <Icon name="download" />
             Scarica
           </button>
+          <button onClick={() => setWorking(true)}>
+            <Icon name="work" />
+            Lavora
+          </button>
         </nav>
       </header>
       {saveFailed && (
@@ -73,9 +78,18 @@ export function App() {
         </p>
       )}
       <main>
-        <FabricPane />
-        <ChartCanvas />
-        <Palette />
+        {working ? (
+          <>
+            <ChartCanvas key="work" />
+            <WorkPanel />
+          </>
+        ) : (
+          <>
+            <FabricPane />
+            <ChartCanvas key="edit" />
+            <Palette />
+          </>
+        )}
       </main>
       {Open && <Open onClose={() => setDialog(null)} />}
     </div>
