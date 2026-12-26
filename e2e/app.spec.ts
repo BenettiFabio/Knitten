@@ -433,6 +433,45 @@ test('copy a cable into another project, mirrored', async ({ page }) => {
   await expect(status(page)).toContainText('Tutti i ferri tornano')
 })
 
+test('a drawing moves with its area, by keys or dragging, and undo puts it back', async ({ page }) => {
+  await newChart(page)
+  await button(page, 'Rovescio').click()
+  await goToCorner(page)
+  await page.keyboard.press('Enter')
+  // Something else on the way, that must survive.
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  const purls = async () =>
+    ((await recipe(page)).data.rows as string[][]).flatMap((row, r) => row.flatMap((id, c) => (id === 'p' ? [[r, c]] : [])))
+  expect(await purls()).toEqual([[0, 17], [0, 19]])
+
+  await selectArea(page, 1, 1)
+  await button(page, 'Sposta area').click()
+  await grid(page).focus()
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft')
+  expect(await purls()).toEqual([[0, 16], [0, 17]])
+
+  // Dragging keeps moving the same piece: five cells or so up and left.
+  const box = (await grid(page).boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 60, y - 60, { steps: 6 })
+  await page.mouse.up()
+  const after = await purls()
+  expect(after).toHaveLength(2)
+  expect(after[0]).toEqual([0, 17])
+  expect(after[1]![0]).toBeGreaterThan(0)
+  expect(after[1]![1]).toBeLessThan(16)
+
+  await button(page, 'Annulla').click()
+  expect(await purls()).toEqual([[0, 17], [0, 19]])
+  // The frame went back too: moving again takes the same stitch.
+  await grid(page).focus()
+  await page.keyboard.press('ArrowUp')
+  expect(await purls()).toEqual([[0, 17], [1, 19]])
+})
+
 test('an own motif is kept, and the repeat frame reaches the recipe', async ({ page }) => {
   await menu(page, 'Schemi pronti')
   await button(page, 'Gattini').click()
@@ -519,6 +558,35 @@ test('one finger draws, two fingers move the chart without drawing', async ({ pa
   for (let i = 1; i <= 8; i++) await send('touchMove', [x - 40 + i * 10, y])
   await send('touchEnd')
   expect(await drawn()).toBeGreaterThan(3)
+})
+
+test('a finger moves the selected area, two fingers only move the chart', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone')
+  await newChart(page)
+  const { send, x, y } = await touch(page)
+  await button(page, 'Rovescio').click()
+  await send('touchStart', [x, y])
+  await send('touchEnd')
+  const drawn = (await recipe(page)).data.rows as string[][]
+  await button(page, 'Seleziona').click()
+  // Wide enough to hold the stitch even if the panes changed height.
+  await send('touchStart', [x - 45, y - 45])
+  await send('touchMove', [x + 45, y + 45])
+  await send('touchEnd')
+  await button(page, 'Sposta area').click()
+
+  await send('touchStart', [x, y])
+  await send('touchMove', [x + 40, y])
+  await send('touchStart', [x + 40, y], [x - 40, y])
+  await send('touchEnd')
+  expect((await recipe(page)).data.rows).toEqual(drawn)
+
+  await send('touchStart', [x, y])
+  for (let i = 1; i <= 8; i++) await send('touchMove', [x + i * 5, y])
+  await send('touchEnd')
+  const moved = (await recipe(page)).data.rows as string[][]
+  expect(moved).not.toEqual(drawn)
+  expect(moved.flat().filter((s) => s === 'p')).toHaveLength(1)
 })
 
 test('the wide view gives room to draw and brings everything back', async ({ page }) => {

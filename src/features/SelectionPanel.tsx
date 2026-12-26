@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { copyArea, mirrorArea, motifFromArea } from '../core/clip'
-import { fillRect, paintColor, plainOf, rowTerms } from '../core/chart'
+import { clearArea, copyArea, mirrorArea, motifFromArea } from '../core/clip'
+import { chartWidth, rowTerms } from '../core/chart'
 import { Icon } from '../ui/Icon'
 import { useSelectedArea, useStore } from './store'
 
 export function SelectionPanel() {
   const area = useSelectedArea()
-  const { project, clip, pasting, copy, setPasting, edit, addMotif } = useStore()
+  const { project, clip, pasting, moving, copy, setPasting, setMoving, edit, addMotif } = useStore()
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
   const chart = project.chart
@@ -16,9 +16,13 @@ export function SelectionPanel() {
 
   const hint = pasting
     ? 'Tocca lo schema dove vuoi incollare. Tocca di nuovo Incolla per finire.'
-    : area
-      ? `Selezionati: ${area.width} × ${area.height} (maglie × ${rowTerms(chart).many}).`
-      : 'Trascina sullo schema per selezionare un’area.'
+    : moving && area
+      ? area.width === chartWidth(chart) && area.height === chart.rows.length
+        ? 'Hai selezionato tutto lo schema: non c’è spazio per spostarlo. Seleziona solo il disegno.'
+        : 'Trascina sullo schema per spostare l’area, o usa le frecce. Tocca di nuovo Sposta area per finire.'
+      : area
+        ? `Selezionati: ${area.width} × ${area.height} (maglie × ${rowTerms(chart).many}).`
+        : 'Trascina sullo schema per selezionare un’area.'
 
   if (naming && motif) {
     return (
@@ -46,6 +50,10 @@ export function SelectionPanel() {
         {hint}
       </p>
       <div className="stitches" role="group" aria-label="Azioni sulla selezione">
+        <button className="stitch yarn-choice" disabled={!area} aria-pressed={moving} onClick={() => setMoving(!moving)}>
+          <Icon name="shift" />
+          <span>Sposta area</span>
+        </button>
         <button className="stitch yarn-choice" disabled={!area} onClick={() => area && copy(copyArea(chart, area))}>
           <Icon name="copy" />
           <span>Copia</span>
@@ -74,13 +82,7 @@ export function SelectionPanel() {
         <button
           className="stitch yarn-choice"
           disabled={!area}
-          onClick={() =>
-            area &&
-            edit((c) => {
-              const [a, b] = [area, { row: area.row + area.height - 1, col: area.col + area.width - 1 }]
-              return paintColor(fillRect(c, a, b, plainOf(c)), a, b, 0)
-            })
-          }
+          onClick={() => area && edit((c) => clearArea(c, area))}
         >
           <Icon name="erase" />
           <span>Svuota</span>

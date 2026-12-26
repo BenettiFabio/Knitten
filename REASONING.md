@@ -226,3 +226,12 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 **Salita:** le catenelle non contano come maglia (vedi `docs/CROCHET.md`).
 **Tra i due:** incollando da ferri a uncinetto passano solo i colori.
 **Limiti:** niente disegno sul tessuto e niente capi sagomati a uncinetto.
+
+## D42. Dalle ricette di Fabio agli schemi pronti (2026-12-26)
+
+**Scelta:** gli schemi disegnati da Fabio sono riscritti in `core/library.ts`; i file ricetta restano in `personal-src/`, fuori da git. **Ripetizione:** di "Incrocio di trecce" si tengono 8 ferri su 12: gli ultimi 4 ricominciavano il motivo e, ripetendolo, avrebbero messo due incroci uguali di seguito.
+
+## D43. Spostare un'area (2026-12-26)
+
+**Scelta:** ogni spostamento è ricalcolato dallo schema di partenza, finché non si cambia selezione o si spegne il pulsante: ciò su cui l'area passa torna com'era, e basta un Annulla. L'area si ferma ai bordi e si allarga per non tagliare le trecce.
+**Nome:** "Sposta area", perché "Sposta" muove già la vista.

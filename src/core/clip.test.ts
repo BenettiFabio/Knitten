@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { advise } from './advice'
 import { COLOR_LIMIT, addYarn, createChart, paintColor, placeStitch, resize, validate, type Chart } from './chart'
-import { areaBetween, clipAsChart, copyArea, cropChart, mirrorArea, mirrorClip, mirrorStitch, motifFromArea, pasteClip } from './clip'
+import { areaBetween, clipAsChart, copyArea, cropChart, moveArea, shiftArea, wholeStitches, mirrorArea, mirrorClip, mirrorStitch, motifFromArea, pasteClip } from './clip'
 import { LIBRARY } from './library'
 import { stampMotif } from './motifs'
 import { STITCHES, stitch } from './stitches'
@@ -30,6 +30,30 @@ describe('copy and paste', () => {
     expect(pasted.accents).toEqual(['#333333', '#222222'])
     expect(pasted.colors).toEqual([[0, 2]])
     expect(pasteClip(pasted, clip, cell(0, 0)).accents).toHaveLength(2)
+  })
+})
+
+describe('move', () => {
+  const area = { row: 0, col: 1, width: 4, height: 1 }
+  it('takes stitches and colours along and leaves plain cells', () => {
+    // Two yarns of the same colour must stay apart.
+    const base = placeStitch({ ...createChart(7, 2), accents: ['#111111', '#111111'] }, 0, 1, '2/2 RC')
+    const moved = moveArea(paintColor(base, cell(0, 2), cell(0, 2), 2), area, cell(1, 3))
+    expect(moved.rows).toEqual([Array(7).fill('k'), ['k', 'k', 'k', '2/2 RC', '<', '<', '<']])
+    expect(moved.colors).toEqual([Array(7).fill(0), [0, 0, 0, 0, 2, 0, 0]])
+    expect(moved.accents).toEqual(base.accents)
+  })
+  it('can land on part of where it was, and stops at the edges', () => {
+    expect(moveArea(cable, area, cell(0, 2)).rows).toEqual([['k', 'k', '2/2 RC', '<', '<', '<']])
+    expect(moveArea(cable, area, area)).toBe(cable)
+    expect(shiftArea(cable, area, 5, -9)).toEqual({ ...area, row: 0, col: 0 })
+    expect(shiftArea(cable, area, 0, 9).col).toBe(2)
+  })
+  it('never cuts a cable at the side of the area', () => {
+    expect(wholeStitches(cable, { row: 0, col: 2, width: 1, height: 1 })).toEqual(area)
+    // Reaching the first cable uncovers another one on the row above.
+    const steps = placeStitch(placeStitch(createChart(8, 2), 0, 0, '2/2 RC'), 1, 3, '2/2 LC')
+    expect(wholeStitches(steps, { row: 0, col: 2, width: 1, height: 2 })).toEqual({ row: 0, col: 0, width: 7, height: 2 })
   })
 })
 

@@ -5,6 +5,7 @@ const PATHS = {
   fill: 'M4 4h16v16H4zM4 10h16M10 4v16',
   erase: 'M8 20h12M5 13l8-8 7 7-8 8H9z',
   move: 'M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
+  shift: 'M3 5h8v14H3zM14 12h7M18 9l3 3-3 3',
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
   shrink: 'M19 11h-6V5M13 11l7-7M5 13h6v6M11 13l-7 7',

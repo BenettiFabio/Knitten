@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { chartWidth, colorAt, createChart, fillRect, headOf, isColorwork, landingCol, paintColor, placeStitch, plainOf, rowTerms, validate, type Cell, type Chart } from '../core/chart'
-import { pasteClip } from '../core/clip'
+import { pasteClip, shiftArea, type Area } from '../core/clip'
 import { motifSize, stampMotif } from '../core/motifs'
 import { addHole, holeRow, isHole, removeHole, traceShape, type Shaped } from '../core/shapes'
 import { onWrongSide, placeIn } from '../core/progress'
@@ -74,6 +74,7 @@ type Gesture =
   | { kind: 'fill'; start: Cell }
   | { kind: 'stamp' }
   | { kind: 'select'; start: Cell }
+  | { kind: 'lift'; start: Cell; from: Area; waiting: { x: number; y: number } | null }
   | { kind: 'pan'; x: number; y: number }
   | { kind: 'pinch'; distance: number; x: number; y: number }
 
@@ -108,6 +109,7 @@ export function ChartCanvas() {
   const motif = useStore(activeMotif)
   const selected = useSelectedArea()
   const pasting = useStore((s) => s.pasting && s.tool === 'select')
+  const moving = useStore((s) => s.moving && s.tool === 'select' && !s.working)
   const activeColor = useStore(activeYarn)
   const { wide, setWide, undo, redo } = useStore()
   const [canUndo, canRedo] = [useStore((s) => s.past.length > 0), useStore((s) => s.future.length > 0)]
@@ -378,6 +380,7 @@ export function ChartCanvas() {
     if (pointers.current.size === 2) {
       // The first finger may have started drawing: a pinch is never an edit.
       useStore.getState().cancelStroke()
+      if (gesture.current?.kind === 'lift') useStore.getState().moveSelection(gesture.current.from)
       setArea(null)
       setCursor(null)
       setRefused(null)
@@ -397,6 +400,8 @@ export function ChartCanvas() {
       } else if (stamping) {
         // Placed on release, so it can be positioned first and a pinch never stamps.
         gesture.current = { kind: 'stamp' }
+      } else if (moving && selected) {
+        gesture.current = { kind: 'lift', start: cellAt(p.x, p.y, true)!, from: selected, waiting: e.pointerType === 'touch' ? p : null }
       } else if (tool === 'select') {
         gesture.current = { kind: 'select', start: cell }
         setArea({ a: cell, b: cell })
@@ -431,6 +436,11 @@ export function ChartCanvas() {
       gesture.current = { kind: 'pan', ...p }
     } else if (g?.kind === 'fill' || g?.kind === 'select') {
       setArea({ a: g.start, b: cellAt(p.x, p.y, true)! })
+    } else if (g?.kind === 'lift') {
+      if (g.waiting && Math.hypot(p.x - g.waiting.x, p.y - g.waiting.y) < TOUCH_SLOP) return
+      g.waiting = null
+      const at = cellAt(p.x, p.y, true)!
+      useStore.getState().moveSelection(shiftArea(chart, g.from, at.row - g.start.row, at.col - g.start.col))
     } else if (g?.kind === 'stamp') {
       setCursor(cellAt(p.x, p.y, true))
     } else if (isStroke(g)) {
@@ -454,6 +464,7 @@ export function ChartCanvas() {
       if (cancelled) store.cancelStroke()
       else store.endStroke()
     }
+    if (g?.kind === 'lift' && cancelled) store.moveSelection(g.from)
     if (g?.kind === 'stamp' && !cancelled) {
       const p = local(e)
       stamp(cellAt(p.x, p.y, true)!)
@@ -480,6 +491,10 @@ export function ChartCanvas() {
     const here = cursor ?? { row: 0, col: chartWidth(chart) - 1 }
     if (step) {
       e.preventDefault()
+      if (moving && selected) {
+        useStore.getState().moveSelection(shiftArea(chart, selected, step[0]!, step[1]!))
+        return
+      }
       const next = cursor
         ? {
             row: clamp(here.row + step[0]!, 0, chart.rows.length - 1),
@@ -491,7 +506,8 @@ export function ChartCanvas() {
       if (tool === 'select' && !pasting) select({ a: (e.shiftKey && useStore.getState().selection?.a) || next, b: next })
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      if (stamping) stamp(here)
+      if (moving) useStore.getState().setMoving(false)
+      else if (stamping) stamp(here)
       else if (tool === 'select') select({ a: here, b: here })
       else if (shaping) {
         const now = useStore.getState().project.chart

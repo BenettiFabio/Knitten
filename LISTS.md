@@ -147,8 +147,20 @@ Dalle prime prove di Fabio sul telefono.
 - [x] 18 schemi pronti, foto a uncinetto, sciarpe e coperte
 - [ ] Far controllare tutto a chi lavora a uncinetto
 
+## Schemi di Fabio: da pubblicare
+
+- [x] "Incrocio di trecce" e "Jacquard di prova" in Schemi pronti (branch `feat/library-own-patterns`)
+- [ ] Nome definitivo per "Jacquard di prova" (Fabio)
+- [ ] Unire a `main` e pubblicare
+
+## Spostare un'area: da pubblicare
+
+- [x] "Sposta area" in Seleziona: trascinando, col dito o con le frecce; un solo Annulla
+- [ ] Prova su telefono reale (Fabio)
+
 ## Idee
 
+- Salvare un proprio schema in una sezione personale di Schemi pronti, compresa in Esporta tutto
 - Uncinetto: granny square e centrini, cappelli e amigurumi (servono schemi rotondi, non a griglia)
 - APK Android, se l'app installata dal browser non basta
 - Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria

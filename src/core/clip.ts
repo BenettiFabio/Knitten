@@ -1,4 +1,4 @@
-import { addYarn, chartWidth, colorAt, COVERED, craftOf, placeStitch, plainOf, type Cell, type Chart, type Construction } from './chart'
+import { addYarn, chartWidth, colorAt, COVERED, craftOf, fillRect, headOf, paintColor, placeStitch, plainOf, type Cell, type Chart, type Construction } from './chart'
 import { yarnLetter, type Motif } from './motifs'
 import { fitsCraft, stitch, STITCHES } from './stitches'
 
@@ -118,6 +118,42 @@ export function mirrorClip(clip: Clip): Clip {
 }
 
 export const mirrorArea = (chart: Chart, a: Area) => pasteClip(chart, mirrorClip(copyArea(chart, a)), a)
+
+/** The opposite corner of an area. */
+export const farCorner = (a: Area): Cell => ({ row: a.row + a.height - 1, col: a.col + a.width - 1 })
+
+export const clearArea = (chart: Chart, a: Area) => paintColor(fillRect(chart, a, farCorner(a), plainOf(chart)), a, farCorner(a), 0)
+
+/** Widens an area so that no cable is cut by its sides. */
+export function wholeStitches(chart: Chart, a: Area): Area {
+  const rows = chart.rows.slice(a.row, a.row + a.height)
+  let [left, right] = [a.col, a.col + a.width - 1]
+  for (let before = -1; before !== right - left; ) {
+    before = right - left
+    for (const row of rows) {
+      const head = headOf(row, right)
+      left = Math.min(left, headOf(row, left))
+      right = Math.max(right, head + stitch(row[head]!).width - 1)
+    }
+  }
+  return { ...a, col: left, width: right - left + 1 }
+}
+
+/** The area moved by some cells, stopping at the edges of the chart. */
+export const shiftArea = (chart: Chart, a: Area, rows: number, cols: number): Area => ({
+  ...a,
+  row: Math.max(0, Math.min(chart.rows.length - a.height, a.row + rows)),
+  col: Math.max(0, Math.min(chartWidth(chart) - a.width, a.col + cols)),
+})
+
+/** Moves stitches and colours, leaving plain cells behind. The destination must be inside the chart. */
+export function moveArea(chart: Chart, a: Area, to: Cell): Chart {
+  if (a.row === to.row && a.col === to.col) return chart
+  const { rows, colors } = copyArea(chart, a)
+  const moved = pasteClip(clearArea(chart, a), { rows }, to)
+  // By number, not by hex: two yarns of the same colour stay two yarns.
+  return { ...moved, colors: chart.colors && moved.colors!.map((r, row) => r.map((v, col) => colors![row - to.row]?.[col - to.col] ?? v)) }
+}
 
 /**
  * Turns the coloured cells of an area into a motif, trimmed to its edges. Null if nothing is coloured.

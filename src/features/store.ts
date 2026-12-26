@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { addYarn, changeYarn, chartWidth, craftOf, isColorwork, removeYarn, resize, tile, type Cell, type Chart, type Construction } from '../core/chart'
-import { areaBetween, type Clip } from '../core/clip'
+import { areaBetween, farCorner, moveArea, wholeStitches, type Area, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
 import { fitsCraft } from '../core/stitches'
 import { MOTIFS, type Motif } from '../core/motifs'
@@ -31,6 +31,9 @@ export const YARNS = [
 export const FABRIC_STITCHES = ['k', 'p', 'bobble']
 
 const HISTORY = 200
+
+/** Moves of the same area in a row are one undo step. */
+const MOVE_KEY = 'move-area'
 
 /** Repeats a library pattern until it is comfortable to look at and edit. */
 export function patternAsChart(p: Pattern): Chart {
@@ -79,6 +82,10 @@ interface State {
   clip: Clip | null
   /** The next taps on the chart paste the clip. */
   pasting: boolean
+  /** Dragging on the chart moves the selected area. */
+  moving: boolean
+  /** The latest move: always redone from the chart before it, so what the area passes over comes back. */
+  move: { before: Chart; from: Area; after: Chart; to: Area } | null
   /** Edits sharing a key are one undo step, e.g. while dragging in the colour picker. */
   lastEditKey: string | null
   style: SymbolStyle
@@ -114,6 +121,9 @@ interface State {
   select(selection: State['selection']): void
   copy(clip: Clip): void
   setPasting(on: boolean): void
+  setMoving(on: boolean): void
+  /** Moves the selected area to a place inside the chart. */
+  moveSelection(to: Cell): void
   setYarnColor(index: number, hex: string): void
   addYarn(): void
   removeYarn(index: number): void
@@ -137,7 +147,7 @@ export const activeYarn = (s: Pick<State, 'mode' | 'yarn' | 'project'>) =>
   s.mode === 'stitch' || s.mode === 'shape' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
 
 export const useStore = create<State>()((set, get) => {
-  const opened = (project: Project) => ({ ...toolsFor(project), project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
+  const opened = (project: Project) => ({ ...toolsFor(project), project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, moving: false, move: null, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
   /** The stitch in hand must exist in the project being opened. Fabric gestures are for knitting. */
   function toolsFor({ chart }: Project) {
     const craft = craftOf(chart)
@@ -145,6 +155,7 @@ export const useStore = create<State>()((set, get) => {
     return { stitchId: fitsCraft(stitchId, craft) ? stitchId : craft === 'crochet' ? 'dc' : 'p', ...(craft === 'crochet' && { surface: 'chart' as const }) }
   }
   const withChart = (chart: Chart) => ({ project: { ...get().project, chart, updatedAt: Date.now() } })
+  const around = (a: Area) => ({ a: { row: a.row, col: a.col }, b: farCorner(a) })
   const commit = (before: Chart) => ({ past: [...get().past.slice(1 - HISTORY), before], future: [], lastEditKey: null })
 
   return {
@@ -198,20 +209,23 @@ export const useStore = create<State>()((set, get) => {
       if (strokeStart) set({ ...withChart(strokeStart), strokeStart: null })
     },
     undo() {
-      const { past, future, project, strokeStart } = get()
+      const { past, future, project, strokeStart, move } = get()
       const previous = past.at(-1)
       if (!previous || strokeStart) return
+      // The frame goes back with its stitches.
+      if (move?.after === project.chart && move.before === previous) set({ selection: around(move.from) })
       set({ ...withChart(previous), past: past.slice(0, -1), future: [project.chart, ...future], lastEditKey: null })
     },
     redo() {
-      const { past, future, project, strokeStart } = get()
+      const { past, future, project, strokeStart, move } = get()
       const next = future[0]
       if (!next || strokeStart) return
+      if (move?.before === project.chart && move.after === next) set({ selection: around(move.to) })
       set({ ...withChart(next), past: [...past, project.chart], future: future.slice(1), lastEditKey: null })
     },
     // Selecting is useless without its actions; every other tool wants the room.
     // Gestures cannot fill an area: go back to plain stitches.
-    setTool: (tool) => set({ tool, pasting: false, drawer: tool === 'select', ...(tool === 'fill' && get().mode === 'shape' && { mode: 'stitch' }) }),
+    setTool: (tool) => set({ tool, pasting: false, moving: false, drawer: tool === 'select', ...(tool === 'fill' && get().mode === 'shape' && { mode: 'stitch' }) }),
     setWide: (wide) => set({ wide, drawer: wide && get().tool === 'select' }),
     setDrawer: (drawer) => set({ drawer }),
     pickStitch: (stitchId) => set({ stitchId, drawer: false, mode: 'stitch', tool: get().tool === 'fill' ? 'fill' : 'draw' }),
@@ -231,7 +245,7 @@ export const useStore = create<State>()((set, get) => {
     },
     rename: (name) => set({ project: { ...get().project, name, updatedAt: Date.now() } }),
     setMode(mode) {
-      set({ mode, ...(get().tool === 'select' && { tool: 'draw', pasting: false }) })
+      set({ mode, ...(get().tool === 'select' && { tool: 'draw', pasting: false, moving: false }) })
       // Colouring needs a second yarn: have one ready.
       if ((mode === 'color' || mode === 'motif') && !get().project.chart.accents?.length) get().addYarn()
     },
@@ -249,9 +263,29 @@ export const useStore = create<State>()((set, get) => {
       set({ ownMotifs: get().ownMotifs.filter((m) => m.id !== id), motifId: MOTIFS[0]!.id })
       deleteMotif(id).catch(() => set({ saveFailed: true }))
     },
-    select: (selection) => set({ selection }),
-    copy: (clip) => set({ clip, pasting: true }),
-    setPasting: (pasting) => set({ pasting: pasting && !!get().clip }),
+    select: (selection) => set({ selection, lastEditKey: null }),
+    copy: (clip) => set({ clip, pasting: true, moving: false }),
+    setPasting: (pasting) => set({ pasting: pasting && !!get().clip, moving: false }),
+    setMoving(moving) {
+      const { selection, project } = get()
+      const area = selection && areaBetween(project.chart, selection.a, selection.b)
+      set({ moving: moving && !!area, pasting: false, lastEditKey: null, ...(moving && area && { selection: around(wholeStitches(project.chart, area)) }) })
+    },
+    moveSelection({ row, col }) {
+      const { selection, project, move, lastEditKey, past } = get()
+      const area = selection && areaBetween(project.chart, selection.a, selection.b)
+      if (!area || (area.row === row && area.col === col)) return
+      const going = lastEditKey === MOVE_KEY && move?.after === project.chart ? move : null
+      const { before, from } = going ?? { before: project.chart, from: area }
+      const to = { ...from, row, col }
+      const after = moveArea(before, from, to)
+      // Back where it started: nothing to undo.
+      if (after === before) set({ ...withChart(before), past: past.slice(0, -1), lastEditKey: null, move: null, selection: around(from) })
+      else {
+        get().edit(() => after, MOVE_KEY)
+        set({ move: { before, from, after, to }, selection: around(to) })
+      }
+    },
     setYarnColor(index, hex) {
       if (index) get().edit((c) => changeYarn(c, index, hex), `yarn-${index}`)
       else set({ project: { ...get().project, color: hex, updatedAt: Date.now() } })

@@ -70,6 +70,7 @@ Tocca **Tessuto** sopra la griglia: disegni sulla maglia e l'app scrive i simbol
 
 Tocca **Seleziona** e trascina su una parte dello schema. Poi puoi usare:
 
+- **Sposta area**: trascina il disegno dove vuoi, o usa le frecce. Finché non finisci, quello che c'è sotto non si rovina. **Annulla** lo riporta al posto di prima.
 - **Copia** e **Incolla**, anche in un altro progetto.
 - **Specchia** e **Svuota**.
 - **Segna ripetizione**, per indicare il motivo da ripetere. Le maglie fuori dal riquadro sono i bordi.
