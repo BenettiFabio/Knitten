@@ -69,7 +69,7 @@ export function ShareDialog({ onClose }: { onClose(): void }) {
           ['other', 'Per un’altra persona'],
         ]}
       />
-      <p className="hint">{who === 'me' ? 'Porta con sé anche le note e il ferro a cui è arrivato il lavoro.' : 'Le note e il punto raggiunto restano fuori.'}</p>
+      <p className="hint">{who === 'me' ? 'Porta con sé anche le note e il punto a cui è arrivato il lavoro.' : 'Le note e il punto raggiunto restano fuori.'}</p>
       <div className="actions">
         {'share' in navigator && (
           <button className="primary" disabled={!link} onClick={() => void send()}>

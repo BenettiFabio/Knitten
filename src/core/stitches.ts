@@ -1,4 +1,7 @@
 export type Category = 'base' | 'lace' | 'shape' | 'cable'
+export type Craft = 'knit' | 'crochet'
+/** How a crochet stitch looks in the fabric. */
+export type Look = 'sc' | 'hdc' | 'dc' | 'tr' | 'sl' | 'ch' | 'blo' | 'flo' | 'fp' | 'bp' | 'bobble'
 export type Lean = 'left' | 'right' | 'center'
 
 export interface Stitch {
@@ -17,6 +20,8 @@ export interface Stitch {
   /** Appears as purl on the right side. */
   purl?: boolean
   lean?: Lean
+  /** Crochet only: height, 1 being a single crochet, and the chains that start a row this tall. */
+  crochet?: { look: Look; height: number; turn: number; /** Several stitches worked into the same one, the middle of those it spans. */ fan?: Look[] }
   cable?: { front: number; back: number; lean: 'left' | 'right'; purlBack: boolean }
 }
 
@@ -87,7 +92,57 @@ export const STITCHES: Stitch[] = [
   cable(3, 3, 'left', false),
 ]
 
-const byId = new Map(STITCHES.map((s) => [s.id, s]))
+const HEIGHTS: Record<Look, [height: number, turn: number]> = {
+  sl: [0.5, 1],
+  ch: [1, 1],
+  sc: [1, 1],
+  blo: [1, 1],
+  flo: [1, 1],
+  hdc: [1.5, 2],
+  dc: [2, 3],
+  fp: [2, 3],
+  bp: [2, 3],
+  // It bulges instead of standing taller than its neighbours.
+  bobble: [1, 1],
+  tr: [3, 4],
+}
+
+const cr = (id: string, name: string, letter: string, category: Category, look: Look, consumes = 1, produces = 1, fan?: Look[]): Stitch => {
+  const [height, turn] = HEIGHTS[look]
+  return st(id, name, letter, category, consumes, produces, { width: fan ? fan.length : 1, crochet: { look, height, turn, ...(fan && { fan }) } })
+}
+
+/** Ids follow the American abbreviations. Shown as seen from the right side, like knitting. */
+export const CROCHET_STITCHES: Stitch[] = [
+  cr('sc', 'Maglia bassa', 'mb', 'base', 'sc'),
+  cr('hdc', 'Mezza maglia alta', 'mma', 'base', 'hdc'),
+  cr('dc', 'Maglia alta', 'ma', 'base', 'dc'),
+  cr('tr', 'Maglia alta doppia', 'mad', 'base', 'tr'),
+  cr('sl', 'Maglia bassissima', 'mbss', 'base', 'sl'),
+  STITCHES.find((s) => s.id === 'none')!,
+
+  cr('ch', 'Catenella, salta 1 maglia', 'cat', 'lace', 'ch'),
+  cr('vst', 'Punto V', 'V', 'lace', 'dc', 3, 3, ['dc', 'ch', 'dc']),
+  cr('shell', 'Ventaglio di 5 maglie alte', '5ma', 'lace', 'dc', 5, 5, ['dc', 'dc', 'dc', 'dc', 'dc']),
+
+  cr('scblo', 'Maglia bassa, filo dietro', 'mbd', 'cable', 'blo'),
+  cr('scflo', 'Maglia bassa, filo davanti', 'mbf', 'cable', 'flo'),
+  cr('fpdc', 'Maglia alta in rilievo davanti', 'rd', 'cable', 'fp'),
+  cr('bpdc', 'Maglia alta in rilievo dietro', 'rt', 'cable', 'bp'),
+  cr('cbobble', 'Nocciolina', 'N', 'cable', 'bobble'),
+
+  cr('scinc', 'Aumento a maglia bassa', '2mb', 'shape', 'sc', 1, 2),
+  cr('dcinc', 'Aumento a maglia alta', '2ma', 'shape', 'dc', 1, 2),
+  cr('sc2tog', '2 maglie basse insieme', 'mb2', 'shape', 'sc', 2, 1),
+  cr('dc2tog', '2 maglie alte insieme', 'ma2', 'shape', 'dc', 2, 1),
+]
+
+export const stitchesOf = (craft: Craft) => (craft === 'crochet' ? CROCHET_STITCHES : STITCHES)
+
+/** "No stitch" belongs to both. */
+export const fitsCraft = (id: string, craft: Craft) => id === '<' || id === 'none' || !!byId.get(id)?.crochet === (craft === 'crochet')
+
+const byId = new Map([...STITCHES, ...CROCHET_STITCHES].map((s) => [s.id, s]))
 
 export const isStitchId = (id: string) => byId.has(id)
 

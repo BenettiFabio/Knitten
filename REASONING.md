@@ -212,3 +212,17 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Calze:** dall'alto, in tondo, tallone a paletta con ferri accorciati; le maglie dopo il tallone sono confrontate con valori noti. **Scialle:** triangolo dall'alto, 4 aumenti ogni 2 ferri; le misure valgono dopo averlo steso ad asciugare.
 **Nome:** il pulsante "Misure" è diventato "Capi", con la scelta del capo in cima: Fabio non lo trovava.
+
+## D40. Menu su telefono (2026-12-26)
+
+**Scelta:** sotto i 1240 px un solo pulsante apre le voci, grandi e spiegate. **Perché:** sei voci in riga si sovrapponevano sul telefono di Fabio, e con il testo ingrandito non c'è larghezza che basti.
+
+**Anche:** su telefono la barra di colori, Ripeti motivo e zoom sta sopra il tessuto: tra tessuto e schema si premeva per sbaglio disegnando. Su laptop resta sotto.
+
+## D41. L'uncinetto è una proprietà del progetto (2026-12-26)
+
+**Scelta:** `Chart.craft` decide punti, simboli, parole e disegno; stesso editor, stesse foto, link e contatore. **Scartato:** una finestra separata, che avrebbe duplicato tutto. Chi lavora ai ferri non vede differenze, salvo la scelta in Schemi pronti e Progetti.
+**Formato:** ricetta `schemaVersion` 3 solo per l'uncinetto, così le versioni vecchie avvisano di aggiornare; quelle ai ferri restano 1 e 2.
+**Salita:** le catenelle non contano come maglia (vedi `docs/CROCHET.md`).
+**Tra i due:** incollando da ferri a uncinetto passano solo i colori.
+**Limiti:** niente disegno sul tessuto e niente capi sagomati a uncinetto.

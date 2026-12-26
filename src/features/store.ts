@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { addYarn, changeYarn, chartWidth, isColorwork, removeYarn, resize, tile, type Cell, type Chart, type Construction } from '../core/chart'
+import { addYarn, changeYarn, chartWidth, craftOf, isColorwork, removeYarn, resize, tile, type Cell, type Chart, type Construction } from '../core/chart'
 import { areaBetween, type Clip } from '../core/clip'
 import { LIBRARY, type Pattern } from '../core/library'
+import { fitsCraft } from '../core/stitches'
 import { MOTIFS, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
 import type { Progress } from '../core/progress'
@@ -136,7 +137,13 @@ export const activeYarn = (s: Pick<State, 'mode' | 'yarn' | 'project'>) =>
   s.mode === 'stitch' || s.mode === 'shape' ? 0 : Math.min(s.yarn, s.project.chart.accents?.length ?? 0)
 
 export const useStore = create<State>()((set, get) => {
-  const opened = (project: Project) => ({ project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
+  const opened = (project: Project) => ({ ...toolsFor(project), project, past: [], future: [], strokeStart: null, lastEditKey: null, yarn: 1, selection: null, pasting: false, mode: isColorwork(project.chart) ? ('color' as const) : ('stitch' as const) })
+  /** The stitch in hand must exist in the project being opened. Fabric gestures are for knitting. */
+  function toolsFor({ chart }: Project) {
+    const craft = craftOf(chart)
+    const stitchId = get()?.stitchId ?? 'p'
+    return { stitchId: fitsCraft(stitchId, craft) ? stitchId : craft === 'crochet' ? 'dc' : 'p', ...(craft === 'crochet' && { surface: 'chart' as const }) }
+  }
   const withChart = (chart: Chart) => ({ project: { ...get().project, chart, updatedAt: Date.now() } })
   const commit = (before: Chart) => ({ past: [...get().past.slice(1 - HISTORY), before], future: [], lastEditKey: null })
 
@@ -144,7 +151,6 @@ export const useStore = create<State>()((set, get) => {
     ready: false,
     ...opened(newProject({ name: 'Rombi traforati', chart: patternAsChart(LIBRARY.find((p) => p.id === 'lace-diamonds')!) })),
     tool: 'draw',
-    stitchId: 'p',
     surface: 'chart',
     shape: 'hole',
     motifId: 'cat-sitting',

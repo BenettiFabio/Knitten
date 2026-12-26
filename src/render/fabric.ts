@@ -1,68 +1,10 @@
 import type { Chart } from '../core/chart'
 import { fabricLoops, type Fabric, type Loop } from '../core/topology'
-import { mix } from './color'
-
-type Ctx = CanvasRenderingContext2D
+import { crochetHeights, drawCrochetTile } from './crochet'
+import { strand, yarnFrom, type Ctx, type Yarn } from './strand'
 
 /** Row height relative to stitch width: knitted stitches are wider than tall. */
 export const ROW_RATIO = 0.78
-
-interface Yarn {
-  base: string
-  light: string
-  shade: string
-  dark: string
-  ground: string
-  hole: string
-  /** Highlights and ply, not worth drawing on tiny stitches. */
-  detail: boolean
-}
-
-const yarnFrom = (hex: string, detail = true): Yarn => ({
-  detail,
-  base: hex,
-  light: mix(hex, '#ffffff', 0.32),
-  shade: mix(hex, '#1c0716', 0.24),
-  dark: mix(hex, '#1c0716', 0.5),
-  ground: mix(hex, '#1c0716', 0.36),
-  hole: mix(hex, '#1c0716', 0.8),
-})
-
-/** A strand of yarn along a path: dark edge, body, highlight and ply marks. */
-function strand(ctx: Ctx, y: Yarn, w: number, thickness: number, points: number[], dim = false) {
-  const [x0, y0, cx, cy, x1, y1] = points as [number, number, number, number, number, number]
-  const line = (width: number, style: string, dx = 0, dy = 0) => {
-    ctx.beginPath()
-    ctx.moveTo(x0 + dx, y0 + dy)
-    ctx.quadraticCurveTo(cx + dx, cy + dy, x1 + dx, y1 + dy)
-    ctx.lineWidth = width
-    ctx.strokeStyle = style
-    ctx.stroke()
-  }
-  ctx.lineCap = 'round'
-  line(thickness + w * 0.07, y.dark)
-  line(thickness, dim ? y.shade : y.base)
-  if (!y.detail) return
-  line(thickness * 0.34, dim ? y.base : y.light, -thickness * 0.14, -thickness * 0.12)
-  if (w < 14) return
-  ctx.lineCap = 'butt'
-  ctx.lineWidth = Math.max(0.6, w * 0.03)
-  ctx.strokeStyle = y.shade
-  ctx.beginPath()
-  for (const t of [0.2, 0.4, 0.6, 0.8]) {
-    const u = 1 - t
-    const px = u * u * x0 + 2 * u * t * cx + t * t * x1
-    const py = u * u * y0 + 2 * u * t * cy + t * t * y1
-    const tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx)
-    const ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy)
-    const len = Math.hypot(tx, ty) || 1
-    const a = Math.atan2(ty / len, tx / len) + 0.95
-    const r = thickness * 0.42
-    ctx.moveTo(px - Math.cos(a) * r, py - Math.sin(a) * r)
-    ctx.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r)
-  }
-  ctx.stroke()
-}
 
 /** The V of a knit stitch, from its base in the row below up to its own loop. */
 function knitV(ctx: Ctx, y: Yarn, w: number, h: number, from: number, to: number, bottom: number, opts: { twisted?: boolean; tall?: number; narrow?: number; dim?: boolean } = {}) {
@@ -143,7 +85,10 @@ function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[
   }
 }
 
-interface TileOptions {
+/** Height of the whole chart as fabric, in stitch widths. Crochet rows are as tall as their tallest stitch. */
+export const fabricHeight = (chart: Chart) => (chart.craft ? crochetHeights(chart).reduce((a, b) => a + b, 0) : chart.rows.length * ROW_RATIO)
+
+export interface TileOptions {
   /** Loops already worked out for this chart. */
   fabric?: Fabric
   detail?: boolean
@@ -156,6 +101,7 @@ interface TileOptions {
  * Neighbouring repeats are drawn too and clipped by the canvas.
  */
 export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string, { fabric = fabricLoops(chart), detail = true, visible }: TileOptions = {}) {
+  if (chart.craft) return drawCrochetTile(ctx, chart, w, color, fabric, detail)
   const { rows, width } = fabric
   const main = yarnFrom(color, detail)
   const yarns = [main, ...(chart.accents ?? []).map((hex) => yarnFrom(hex, detail))]
@@ -195,12 +141,13 @@ const rank = (l: Loop) => (l.stitch.id === 'yo' ? 0 : l.stitch.id === 'bobble' ?
 export function fabricTile(chart: Chart, w: number, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   const cols = chart.rows[0]!.length
-  const limit = Math.min(4096 / cols, 4096 / (chart.rows.length * ROW_RATIO), Math.sqrt(8e6 / (cols * chart.rows.length * ROW_RATIO)))
+  const tall = fabricHeight(chart)
+  const limit = Math.min(4096 / cols, 4096 / tall, Math.sqrt(8e6 / (cols * tall)))
   const size = Math.min(w, limit)
   canvas.width = Math.max(1, Math.round(cols * size))
-  canvas.height = Math.max(1, Math.round(chart.rows.length * size * ROW_RATIO))
+  canvas.height = Math.max(1, Math.round(tall * size))
   const ctx = canvas.getContext('2d')!
-  ctx.scale(canvas.width / (cols * size), canvas.height / (chart.rows.length * size * ROW_RATIO))
+  ctx.scale(canvas.width / (cols * size), canvas.height / (tall * size))
   drawFabricTile(ctx, chart, size, color)
   return canvas
 }

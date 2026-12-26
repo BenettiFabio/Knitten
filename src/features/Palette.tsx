@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { COLOR_LIMIT } from '../core/chart'
+import { COLOR_LIMIT, craftOf } from '../core/chart'
 import { MOTIFS, yarnLetter, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
-import { STITCHES, stitch, type Category, type Stitch } from '../core/stitches'
+import { stitch, stitchesOf, type Category, type Stitch } from '../core/stitches'
 import { FONT } from '../render/chart'
 import { drawGlyph } from '../render/glyphs'
 import { toBackup } from '../storage/backup'
@@ -26,6 +26,13 @@ const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'base', label: 'Base' },
   { id: 'lace', label: 'Trina' },
   { id: 'cable', label: 'Trecce' },
+  { id: 'shape', label: 'Altri' },
+]
+
+const CROCHET_CATEGORIES: typeof CATEGORIES = [
+  { id: 'base', label: 'Base' },
+  { id: 'lace', label: 'Traforo' },
+  { id: 'cable', label: 'Rilievo' },
   { id: 'shape', label: 'Altri' },
 ]
 
@@ -139,6 +146,7 @@ const HINTS = {
 
 function Choices({ category }: { category: Category }) {
   const { tool, stitchId, pickStitch, mode, surface, shape, pickShape } = useStore()
+  const craft = useStore((s) => craftOf(s.project.chart))
   const onFabric = surface === 'fabric'
   const motif = useStore(activeMotif)
   const hint = mode === 'shape' ? SHAPES.find((s) => s.id === shape)!.hint : mode === 'stitch' ? null : mode === 'motif' && motif.yarns ? HINTS.ownYarns : HINTS[mode]
@@ -149,7 +157,7 @@ function Choices({ category }: { category: Category }) {
       <div className="stitches" role="group" aria-label={{ stitch: 'Punti', shape: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
         {mode === 'color' && <Yarns />}
         {mode === 'motif' && <Motifs />}
-        {relief && STITCHES.filter((s) => (onFabric ? FABRIC_STITCHES.includes(s.id) : s.category === category)).map((s) => (
+        {relief && stitchesOf(craft).filter((s) => (onFabric ? FABRIC_STITCHES.includes(s.id) : s.category === category)).map((s) => (
           <button
             key={s.id}
             className="stitch"
@@ -195,7 +203,13 @@ function DrawerToggle() {
   )
 }
 
+/** Starts afresh when the project changes craft: stitches and groups are different. */
 export function Palette() {
+  const craft = useStore((s) => craftOf(s.project.chart))
+  return <Tools key={craft} categories={craft === 'crochet' ? CROCHET_CATEGORIES : CATEGORIES} />
+}
+
+function Tools({ categories }: { categories: typeof CATEGORIES }) {
   const { tool, setTool, stitchId, mode, setMode, drawer, surface } = useStore()
   const onFabric = surface === 'fabric'
   const [category, setCategory] = useState<Category>(stitch(stitchId).category)
@@ -216,7 +230,7 @@ export function Palette() {
             Punti
           </button>
         )}
-        {!onFabric && CATEGORIES.map((c) => (
+        {!onFabric && categories.map((c) => (
           <button
             key={c.id}
             aria-pressed={tool !== 'select' && mode === 'stitch' && category === c.id}

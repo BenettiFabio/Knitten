@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { cropChart } from '../core/clip'
 import { chartWidth, isColorwork } from '../core/chart'
-import { ROW_RATIO } from '../render/fabric'
+import { fabricHeight } from '../render/fabric'
 import { paintFabric } from '../render/sheet'
 import { Icon } from '../ui/Icon'
 import { prepareCanvas, useSize } from '../ui/useSize'
@@ -31,7 +31,7 @@ export function FabricPane() {
       return
     }
     const cols = chartWidth(chart)
-    const rows = chart.rows.length * ROW_RATIO
+    const rows = fabricHeight(chart)
     const s = Math.min((size.width - 40) / cols, (size.height - 40) / rows)
     const piece = { width: cols * s, height: rows * s }
     paintFabric(ctx, chart, color, s, { x: (size.width - piece.width) / 2, y: (size.height - piece.height) / 2, ...piece }, ratio)

@@ -1,6 +1,6 @@
 # Knitten
 
-Web app (PWA) per creare schemi di maglia ai ferri: si disegna, si vede il tessuto, si scarica lo schema.
+Web app (PWA) per creare schemi di maglia ai ferri e a uncinetto: si disegna, si vede il tessuto, si scarica lo schema.
 Utente finale: una magliaia, non una tecnica. Usa sia smartphone Android sia laptop.
 
 ## Inizio e fine sessione
@@ -10,11 +10,11 @@ Utente finale: una magliaia, non una tecnica. Usa sia smartphone Android sia lap
 3. Prima di chiudere aggiorna `LISTS.md` e registra in `REASONING.md` le nuove decisioni non ovvie.
 
 Per implementare funzionalità usa l'agente `senior-fullstack` (`.claude/agents/senior-fullstack.md`).
-Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING.md`.
+Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING.md`; per l'uncinetto `docs/CROCHET.md`.
 
 ## Stato
 
-Editor a simboli, jacquard, disegno sul tessuto, istruzioni scritte, contaferri, foto, capi in taglia, link da condividere e stima della lana funzionanti (v1.7.0). Le attività aperte sono in `LISTS.md`.
+Editor a simboli, jacquard, disegno sul tessuto, istruzioni scritte, contaferri, foto, capi in taglia, link da condividere e stima della lana funzionanti (v2.0.0). Le attività aperte sono in `LISTS.md`.
 
 | Comando | Cosa fa |
 | --- | --- |
@@ -47,6 +47,7 @@ src/
 - Le celle "nessuna maglia" occupano spazio ma non contano come maglie.
 - Uno schema non valido si può salvare. Va segnalato dove e perché, mai corretto di nascosto.
 
+- `Chart.craft` dice se lo schema è a uncinetto (assente: ferri). I due insiemi di punti non si mescolano mai. Usa `plainOf` per il punto di base e `rowTerms` per dire ferro, riga o giro: mai `'k'` o "ferro" scritti a mano nel codice comune.
 - Il colore sta in `Chart.colors`, separato dai punti: un filo per cella, 0 è quello di base. Colorare non cambia i punti e viceversa.
 
 ## Convenzioni

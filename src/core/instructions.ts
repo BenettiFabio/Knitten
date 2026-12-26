@@ -1,4 +1,4 @@
-import { chartWidth, colorAt, isColorwork, isWrongSide, rowCounts, stitchesInRow, type Chart } from './chart'
+import { chartWidth, colorAt, isColorwork, isWrongSide, rowCounts, rowTerms, stitchesInRow, type Chart } from './chart'
 import { stitch, type Stitch } from './stitches'
 
 /** Equal stitches worked one after the other. `id` is what the hands do, already turned over on return rows. */
@@ -47,6 +47,11 @@ const FROM_BEHIND: Record<string, string> = {
   m1l: 'm1l/ws',
   m1p: 'm1p/ws',
   bobble: 'bobble/ws',
+  // Raised stitches stand out on one side only.
+  fpdc: 'bpdc',
+  bpdc: 'fpdc',
+  scblo: 'scflo',
+  scflo: 'scblo',
 }
 
 export const workedFromBehind = (id: string) => FROM_BEHIND[id] ?? (stitch(id).cable ? `${id}/ws` : id)
@@ -115,6 +120,20 @@ const WORDS: Record<string, [string, string?]> = {
   bobble: ['nocciolina', 'noccioline'],
   'bobble/ws': ['nocciolina', 'noccioline'],
   yo: ['gettato', 'gettati'],
+  sc: ['maglia bassa', 'maglie basse'],
+  hdc: ['mezza maglia alta', 'mezze maglie alte'],
+  dc: ['maglia alta', 'maglie alte'],
+  tr: ['maglia alta doppia', 'maglie alte doppie'],
+  sl: ['maglia bassissima', 'maglie bassissime'],
+  vst: ['punto V', 'punti V'],
+  shell: ['ventaglio', 'ventagli'],
+  scblo: ['maglia bassa nel filo dietro', 'maglie basse nel filo dietro'],
+  scflo: ['maglia bassa nel filo davanti', 'maglie basse nel filo davanti'],
+  fpdc: ['maglia alta in rilievo davanti', 'maglie alte in rilievo davanti'],
+  bpdc: ['maglia alta in rilievo dietro', 'maglie alte in rilievo dietro'],
+  cbobble: ['nocciolina', 'noccioline'],
+  scinc: ['aumento a maglia bassa', 'aumenti a maglia bassa'],
+  dcinc: ['aumento a maglia alta', 'aumenti a maglia alta'],
 }
 
 const PHRASES: Record<string, string> = {
@@ -123,6 +142,8 @@ const PHRASES: Record<string, string> = {
   s2kp2: 'accavallata doppia centrale',
   k3tog: '3 insieme a diritto',
   sk2p: 'accavallata doppia',
+  sc2tog: '2 maglie basse insieme',
+  dc2tog: '2 maglie alte insieme',
   p2tog: '2 insieme a rovescio',
   ssp: '2 insieme a rovescio ritorto',
   p3tog: '3 insieme a rovescio',
@@ -143,11 +164,12 @@ const charted = (id: string): Stitch => stitch(id.replace('/ws', ''))
 
 const cableName = ({ cable }: Stitch) => `incrocio ${cable!.front}/${cable!.back} a ${cable!.lean === 'right' ? 'destra' : 'sinistra'}${cable!.purlBack ? ' con fondo rovescio' : ''}`
 
-export const stitchPhrase = (id: string) => WORDS[id]?.[0] ?? PHRASES[id] ?? cableName(charted(id)) + (id.endsWith('/ws') ? ' visto dal diritto' : '')
+export const stitchPhrase = (id: string): string => (id === 'ch' ? 'catenella' : phrase(id))
+const phrase = (id: string) => WORDS[id]?.[0] ?? PHRASES[id] ?? cableName(charted(id)) + (id.endsWith('/ws') ? ' visto dal diritto' : '')
 
 function stepText({ id, count, color }: Step, colored: boolean) {
   const words = WORDS[id]
-  const text = words ? `${count} ${count > 1 ? words[1] : words[0]}` : count > 1 ? `${stitchPhrase(id)} per ${count} volte` : stitchPhrase(id)
+  const text = id === 'ch' ? (count > 1 ? `${count} catenelle (salta ${count} maglie)` : '1 catenella (salta 1 maglia)') : words ? `${count} ${count > 1 ? words[1] : words[0]}` : count > 1 ? `${stitchPhrase(id)} per ${count} volte` : stitchPhrase(id)
   return colored ? `${text} (filo ${color + 1})` : text
 }
 
@@ -166,13 +188,42 @@ export function rowText(chart: Chart, r: RowInstructions) {
   return parts.filter(Boolean).join(', ') || 'nessuna maglia da lavorare'
 }
 
-export const rowWord = (chart: Chart) => (chart.construction === 'flat' ? 'Ferro' : 'Giro')
+/** Crochet: chains that bring the hook up to the height of a row. Zero when knitting. */
+export const turningChains = (chart: Chart, row: number) => Math.max(0, ...stitchesInRow(chart.rows[row]!).map(({ stitch: s }) => s.crochet?.turn ?? 0))
+
+export const chains = (n: number) => (n === 1 ? '1 catenella' : `${n} catenelle`)
+
+/** How the work begins, for a number of stitches in the first row. */
+export function castOnText(chart: Chart, stitches = rowCounts(chart.rows[0]!).consumes) {
+  if (!chart.craft) return `Avvia ${some(stitches)}.`
+  const turn = turningChains(chart, 0)
+  if (chart.construction === 'round') return `Avvia ${chains(stitches)}, chiudi ad anello con 1 maglia bassissima e fai ${chains(turn)} per salire.`
+  return `Avvia ${chains(stitches + turn)}: ${stitches} per le maglie e ${turn} per salire. Comincia nella ${turn + 1}ª catenella dall’uncinetto.`
+}
+
+export const rowWord = (chart: Chart) => rowTerms(chart).One
 
 const HOW: Record<string, string> = {
   ktbl: 'lavora la maglia a diritto prendendo il filo dietro.',
   ptbl: 'lavora la maglia a rovescio prendendo il filo dietro.',
   slwyb: 'passa la maglia come a rovescio, senza lavorarla, con il filo dietro al lavoro.',
   slwyf: 'passa la maglia come a rovescio, senza lavorarla, con il filo davanti al lavoro.',
+  hdc: 'prendi il filo sull’uncinetto, entra nella maglia, estrai il filo (3 anelli) e chiudi tutti gli anelli insieme.',
+  dc: 'prendi il filo sull’uncinetto, entra nella maglia, estrai il filo (3 anelli), poi chiudi gli anelli a due a due.',
+  tr: 'prendi il filo 2 volte sull’uncinetto, entra nella maglia, estrai il filo (4 anelli), poi chiudi gli anelli a due a due.',
+  sl: 'entra nella maglia, prendi il filo e tiralo attraverso tutto.',
+  ch: 'fai le catenelle e salta altrettante maglie. Nella riga dopo, sopra una catenella, lavora nello spazio vuoto.',
+  vst: 'salta 1 maglia, lavora 1 maglia alta, 1 catenella e 1 maglia alta nella maglia dopo, salta 1 maglia.',
+  shell: 'salta 2 maglie, lavora 5 maglie alte tutte nella maglia dopo, salta 2 maglie.',
+  scblo: 'maglia bassa prendendo solo il filo della maglia più lontano da te.',
+  scflo: 'maglia bassa prendendo solo il filo della maglia più vicino a te.',
+  fpdc: 'maglia alta, ma l’uncinetto passa intorno al gambo della maglia sotto: entra da davanti ed esce davanti.',
+  bpdc: 'maglia alta, ma l’uncinetto passa intorno al gambo della maglia sotto: entra da dietro ed esce dietro.',
+  cbobble: '5 maglie alte nella stessa maglia, ognuna senza l’ultimo passaggio; poi chiudi tutti gli anelli insieme. Sporge dal lato opposto a chi lavora: se serve, spingila sul diritto.',
+  scinc: '2 maglie basse nella stessa maglia.',
+  dcinc: '2 maglie alte nella stessa maglia.',
+  sc2tog: 'entra in 2 maglie una dopo l’altra estraendo ogni volta il filo (3 anelli), poi chiudi tutto insieme.',
+  dc2tog: '2 maglie alte in 2 maglie diverse, ognuna senza l’ultimo passaggio; poi chiudi tutti gli anelli insieme.',
   yo: 'porta il filo sopra il ferro destro prima della maglia seguente. Crea una maglia e un foro.',
   k2tog: 'lavora 2 maglie insieme a diritto.',
   ssk: 'passa 1 maglia a diritto, lavora 1 diritto e accavalla la maglia passata.',
@@ -212,6 +263,8 @@ function howTo(id: string): string {
 
 export interface Written {
   castOn: number
+  /** The sentence that starts the work. */
+  start: string
   rows: { row: number; label: string; text: string }[]
   /** Only stitches that need an explanation, in order of appearance. */
   glossary: { name: string; how: string }[]
@@ -219,7 +272,7 @@ export interface Written {
 
 /** The whole pattern in words. Rows already described are referred to by number. */
 export function writeInstructions(chart: Chart): Written {
-  const word = rowWord(chart)
+  const { One: word, the } = rowTerms(chart)
   const seen = new Map<string, number>()
   const used = new Set<string>()
   let before = rowCounts(chart.rows[0]!).consumes
@@ -228,7 +281,10 @@ export function writeInstructions(chart: Chart): Written {
     const r = rowInstructions(chart, row)
     for (const g of [...r.before, ...(r.repeat ?? []), ...r.after]) for (const s of g.steps) used.add(s.id)
     const full = rowText(chart, r)
-    const key = `${r.wrongSide} ${full}`
+    // The chains before row 1 are part of the start.
+    const turn = row ? turningChains(chart, row) : 0
+    const climb = turn ? `${chains(turn)}, ` : ''
+    const key = `${r.wrongSide} ${turn} ${full}`
     const first = seen.get(key)
     if (first === undefined) seen.set(key, row)
     const long = full.includes(',')
@@ -239,9 +295,9 @@ export function writeInstructions(chart: Chart): Written {
       row,
       // Sides alternate: saying it on the first two rows is enough.
       label: `${word} ${row + 1}${row < 2 ? side : ''}`,
-      text: (first !== undefined && long ? `come il ${word.toLowerCase()} ${first + 1}` : full) + count + '.',
+      text: (first !== undefined && long ? `come ${the} ${first + 1}` : climb + full) + count + '.',
     }
   })
-  const glossary = [...used].filter((id) => id !== 'k' && id !== 'p').map((id) => ({ name: stitchPhrase(id), how: howTo(id) }))
-  return { castOn, rows, glossary }
+  const glossary = [...used].filter((id) => id !== 'k' && id !== 'p' && id !== 'sc').map((id) => ({ name: stitchPhrase(id), how: howTo(id) }))
+  return { castOn, start: castOnText(chart), rows, glossary }
 }

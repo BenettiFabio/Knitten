@@ -1,4 +1,4 @@
-import { stitch } from './stitches'
+import { stitch, type Craft } from './stitches'
 
 /** Marks a cell covered by the wide stitch that starts to its left. */
 export const COVERED = '<'
@@ -11,6 +11,8 @@ export type Construction = 'flat' | 'round'
 
 export interface Chart {
   construction: Construction
+  /** Missing means knitting. */
+  craft?: 'crochet'
   /** rows[0] is row 1 (bottom); within a row, index 0 is the leftmost cell, as seen from the right side. */
   rows: string[][]
   /** Yarn of each cell, same shape as rows: 0 is the main yarn, n is accents[n - 1]. Missing means all main. */
@@ -28,10 +30,24 @@ export interface Issue {
 
 export const chartWidth = (chart: Chart) => chart.rows[0]?.length ?? 0
 
-export const createChart = (width: number, height: number, construction: Construction = 'flat'): Chart => ({
+export const craftOf = (chart: Pick<Chart, 'craft'>): Craft => chart.craft ?? 'knit'
+
+/** The plain stitch: what an empty chart is made of and what erasing leaves. */
+export const plainStitch = (craft: Craft) => (craft === 'crochet' ? 'sc' : 'k')
+export const plainOf = (chart: Pick<Chart, 'craft'>) => plainStitch(craftOf(chart))
+
+export const createChart = (width: number, height: number, construction: Construction = 'flat', craft: Craft = 'knit'): Chart => ({
   construction,
-  rows: Array.from({ length: height }, () => Array<string>(width).fill('k')),
+  ...(craft === 'crochet' && { craft }),
+  rows: Array.from({ length: height }, () => Array<string>(width).fill(plainStitch(craft))),
 })
+
+/** What rows are called: "ferro" on needles, "riga" with a hook, "giro" in the round. */
+export function rowTerms(chart: Pick<Chart, 'craft' | 'construction'>) {
+  if (chart.construction === 'round') return { one: 'giro', many: 'giri', One: 'Giro', Many: 'Giri', the: 'il giro', to: 'al giro', done: 'fatto', dones: 'fatti', all: 'Tutti i giri tornano' }
+  if (chart.craft) return { one: 'riga', many: 'righe', One: 'Riga', Many: 'Righe', the: 'la riga', to: 'alla riga', done: 'fatta', dones: 'fatte', all: 'Tutte le righe tornano' }
+  return { one: 'ferro', many: 'ferri', One: 'Ferro', Many: 'Ferri', the: 'il ferro', to: 'al ferro', done: 'fatto', dones: 'fatti', all: 'Tutti i ferri tornano' }
+}
 
 export const colorAt = (chart: Chart, row: number, col: number) => chart.colors?.[row]?.[col] ?? 0
 
@@ -96,7 +112,7 @@ export function landingCol(width: number, id: string, col: number): number | nul
   return w > width ? null : Math.min(col, width - w)
 }
 
-function placeInRow(row: string[], col: number, id: string): string[] {
+function placeInRow(row: string[], col: number, id: string, plain: string): string[] {
   const at = landingCol(row.length, id, col)
   if (at === null) return row
   const w = stitch(id).width
@@ -106,7 +122,7 @@ function placeInRow(row: string[], col: number, id: string): string[] {
   for (let c = at; c < at + w; c++) {
     const head = headOf(next, c)
     const span = stitch(next[head]!).width
-    if (span > 1) next.fill('k', head, head + span)
+    if (span > 1) next.fill(plain, head, head + span)
   }
   next.fill(COVERED, at, at + w)
   next[at] = id
@@ -116,7 +132,7 @@ function placeInRow(row: string[], col: number, id: string): string[] {
 export function placeStitch(chart: Chart, row: number, col: number, id: string): Chart {
   const current = chart.rows[row]
   if (!current || col < 0 || col >= current.length) return chart
-  const next = placeInRow(current, col, id)
+  const next = placeInRow(current, col, id, plainOf(chart))
   if (next === current) return chart
   return { ...chart, rows: chart.rows.map((r, i) => (i === row ? next : r)) }
 }
@@ -142,12 +158,13 @@ export function fillRect(chart: Chart, a: Cell, b: Cell, id: string): Chart {
 export function resize(chart: Chart, width: number, height: number): Chart {
   const w = Math.max(1, Math.min(MAX_SIZE, width))
   const h = Math.max(1, Math.min(MAX_SIZE, height))
+  const plain = plainOf(chart)
   const rows = Array.from({ length: h }, (_, r) => {
     const row = chart.rows[r] ?? []
-    if (row.length <= w) return [...Array<string>(w - row.length).fill('k'), ...row]
+    if (row.length <= w) return [...Array<string>(w - row.length).fill(plain), ...row]
     const cut = row.length - w
     const kept = row.slice(cut)
-    for (let i = 0; kept[i] === COVERED; i++) kept[i] = 'k'
+    for (let i = 0; kept[i] === COVERED; i++) kept[i] = plain
     return kept
   })
   const old = chartWidth(chart)
@@ -188,6 +205,9 @@ const plural = (n: number) => (n === 1 ? '1 maglia' : `${n} maglie`)
 
 export function validate(chart: Chart): Issue[] {
   const issues: Issue[] = []
+  const below = `${rowTerms(chart).the} sotto`
+  const Below = below[0]!.toUpperCase() + below.slice(1)
+  const add = chart.craft ? 'un aumento' : 'un gettato'
   chart.rows.forEach((row, r) => {
     if (r > 0) {
       const available = rowCounts(chart.rows[r - 1]!).produces
@@ -195,12 +215,12 @@ export function validate(chart: Chart): Issue[] {
       if (needed > available) {
         issues.push({
           row: r,
-          message: `Servono ${plural(needed)}, ma il ferro sotto ne ha ${available}. Prova con un gettato o togli una diminuzione.`,
+          message: `Servono ${plural(needed)}, ma ${below} ne ha ${available}. Prova con ${add} o togli una diminuzione.`,
         })
       } else if (needed < available) {
         issues.push({
           row: r,
-          message: `Il ferro sotto ha ${plural(available)}, ma qui ne lavori ${needed}. Prova con una diminuzione o togli un gettato.`,
+          message: `${Below} ha ${plural(available)}, ma qui ne lavori ${needed}. Prova con una diminuzione o togli ${add}.`,
         })
       }
     }

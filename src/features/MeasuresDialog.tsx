@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
+import { rowTerms } from '../core/chart'
 import { cm, castOn, GAUGE_LIMIT, heightInCm, widthInCm, type Gauge } from '../core/gauge'
-import { completePlan, defaultPlan, garment, GARMENTS, stitchesIn, type GarmentKind, type Piece, type Plan } from '../core/garment'
+import { completePlan, defaultPlan, garment, garmentKinds, GARMENTS, planFor, stitchesIn, type GarmentKind, type Piece, type Plan } from '../core/garment'
 import { DEFAULT_SWATCH, yarnNeeded, type YarnNeed } from '../core/yarn'
 import type { TextLine } from '../storage/files'
 import type { Project } from '../storage/recipe'
@@ -8,7 +9,6 @@ import { Dialog } from '../ui/Dialog'
 import { Stepper } from './Stepper'
 import { useStore } from './store'
 
-const KINDS = (Object.keys(GARMENTS) as GarmentKind[]).map((k): [GarmentKind, string] => [k, GARMENTS[k].label])
 export const NOTES_LIMIT = 2000
 
 const yarnName = (n: number) => (n ? `Filo ${n + 1}` : 'Filo 1, base')
@@ -18,9 +18,11 @@ const sizeText = (p: Piece) => `${cm(p.width)} × ${cm(p.height)}`
 
 /** Shown until the person has knitted a swatch: common, but no substitute for it. */
 const TYPICAL: Gauge = { stitches: 22, rows: 30 }
+const TYPICAL_CROCHET: Gauge = { stitches: 16, rows: 18 }
 
 /** Measures, yarn and notes as plain lines, for the PDF. Only what the person has set up. */
-export function measureLines({ chart, gauge, plan, yarn, notes }: Project): TextLine[] {
+export function measureLines({ chart, gauge, plan: chosen, yarn, notes }: Project): TextLine[] {
+  const plan = chosen && planFor(chart, chosen)
   const made = gauge && plan && garment(chart, gauge, plan)
   const lines: TextLine[] = []
   if (made && !made.problem) {
@@ -54,7 +56,9 @@ function Outline({ piece: p }: { piece: Piece }) {
 export function MeasuresDialog({ onClose }: { onClose(): void }) {
   const { project, update } = useStore()
   const { gauge, chart, yarn, notes = '' } = project
-  const plan = useMemo((): Plan => completePlan(project.plan ?? defaultPlan('rectangle')), [project.plan])
+  const plan = useMemo((): Plan => planFor(chart, project.plan), [chart, project.plan])
+  const kinds: readonly GarmentKind[] = garmentKinds(chart)
+  const { Many, many } = rowTerms({ ...chart, construction: 'flat' })
   const { label, measures, presets } = GARMENTS[plan.kind]
   const made = useMemo(() => gauge && garment(chart, gauge, plan), [chart, gauge, plan])
   const yarns = [project.color, ...(chart.accents ?? [])]
@@ -64,12 +68,13 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
         <section>
           <h3>1. Cosa vuoi fare?</h3>
           <div className="kinds" role="group" aria-label="Capo">
-            {KINDS.map(([kind, name]) => (
+            {kinds.map((kind) => (
               <button key={kind} className="secondary" aria-pressed={plan.kind === kind} onClick={() => plan.kind !== kind && update({ plan: defaultPlan(kind) })}>
-                {name}
+                {GARMENTS[kind].label}
               </button>
             ))}
           </div>
+          {chart.craft && <p className="hint">Per l’uncinetto ci sono solo pezzi rettangolari: sciarpe, coperte, cuscini.</p>}
           <h4>Taglia</h4>
           <div className="actions" role="group" aria-label="Misure già pronte">
             {presets.map((p) => (
@@ -104,7 +109,7 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
           {gauge ? (
             <>
               <Stepper label="Maglie in 10 cm" max={GAUGE_LIMIT} value={gauge.stitches} onChange={(stitches) => update({ gauge: { ...gauge, stitches } })} />
-              <Stepper label="Ferri in 10 cm" max={GAUGE_LIMIT} value={gauge.rows} onChange={(rows) => update({ gauge: { ...gauge, rows } })} />
+              <Stepper label={`${Many} in 10 cm`} max={GAUGE_LIMIT} value={gauge.rows} onChange={(rows) => update({ gauge: { ...gauge, rows } })} />
               <p className="hint">
                 Lo schema misura circa {cm(widthInCm(gauge, castOn(chart)))} di larghezza e {cm(heightInCm(gauge, chart.rows.length))} di altezza.
               </p>
@@ -116,9 +121,9 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
             </>
           ) : (
             <>
-              <p>Lavora un quadrato di prova e conta maglie e ferri in 10 cm: servono per calcolare tutto il resto.</p>
+              <p>Lavora un quadrato di prova e conta maglie e {many} in 10 cm: servono per calcolare tutto il resto.</p>
               <div className="actions">
-                <button className="primary" onClick={() => update({ gauge: TYPICAL })}>
+                <button className="primary" onClick={() => update({ gauge: chart.craft ? TYPICAL_CROCHET : TYPICAL })}>
                   Inserisci il campione
                 </button>
               </div>
@@ -162,7 +167,7 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
             <h3>Quanta lana serve?</h3>
             {yarn ? (
               <>
-                <p className="hint">Più grande è il campione che pesi, più precisa è la stima.</p>
+                <p className="hint">Più grande è il campione che pesi, più precisa è la stima.{chart.craft && ' Lavoralo con questo schema.'}</p>
                 <Stepper label="Campione, larghezza in cm" max={100} value={yarn.width} onChange={(width) => update({ yarn: { ...yarn, width } })} />
                 <Stepper label="Campione, altezza in cm" max={100} value={yarn.height} onChange={(height) => update({ yarn: { ...yarn, height } })} />
                 <Stepper label="Campione, peso in g" max={999} value={yarn.grams} onChange={(grams) => update({ yarn: { ...yarn, grams } })} />
@@ -203,7 +208,7 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
             rows={4}
             maxLength={NOTES_LIMIT}
             value={notes}
-            placeholder="Ferri usati, marca della lana, per chi è…"
+            placeholder="Misura dei ferri o dell’uncinetto, marca della lana, per chi è…"
             onChange={(e) => update({ notes: e.target.value || undefined })}
           />
         </section>

@@ -1,5 +1,5 @@
 import { chartWidth, colorAt, stitchesInRow, type Chart } from './chart'
-import type { Stitch } from './stitches'
+import type { Look, Stitch } from './stitches'
 
 /** One loop on the needle after a row, linked to the loops it was pulled through. */
 export interface Loop {
@@ -13,6 +13,8 @@ export interface Loop {
   purl: boolean
   /** 1 for the strand crossing in front of a cable, otherwise 0. */
   layer: 0 | 1
+  /** Crochet: what this single stitch looks like. */
+  look?: Look
   /** Yarn index, see Chart.colors. */
   color: number
 }
@@ -34,6 +36,13 @@ function loopsOf(s: Stitch, col: number, from: number, yarn: (col: number) => nu
     color: yarn(Math.floor(at(i))),
     ...over,
   })
+
+  if (s.crochet) {
+    const { fan, look } = s.crochet
+    if (fan) return fan.map((l, i) => loop(i, [from + Math.floor(s.consumes / 2)], { look: l }))
+    const taken = Array.from({ length: s.consumes }, (_, i) => from + i)
+    return Array.from({ length: s.produces }, (_, i) => loop(i, taken, { look }))
+  }
 
   if (s.cable) {
     const { front, back, lean, purlBack } = s.cable
@@ -75,7 +84,8 @@ export function fabricLoops(chart: Chart): Fabric {
     }
   })
 
-  settle(rows, width)
+  // Crochet hardly pulls its neighbours around: every stitch stays over its cell.
+  if (!chart.craft) settle(rows, width)
   return { width, rows }
 }
 

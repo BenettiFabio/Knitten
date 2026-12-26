@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { chartWidth, colorAt, fillRect, headOf, isColorwork, landingCol, paintColor, placeStitch, validate, type Cell, type Chart } from '../core/chart'
+import { chartWidth, colorAt, createChart, fillRect, headOf, isColorwork, landingCol, paintColor, placeStitch, plainOf, rowTerms, validate, type Cell, type Chart } from '../core/chart'
 import { pasteClip } from '../core/clip'
 import { motifSize, stampMotif } from '../core/motifs'
 import { addHole, holeRow, isHole, removeHole, traceShape, type Shaped } from '../core/shapes'
@@ -142,7 +142,7 @@ export function ChartCanvas() {
   // Colour and motif modes work on single cells, whatever stitch lies there.
   const onStitches = mode === 'stitch' || mode === 'shape'
   const shaping = mode === 'shape' && tool === 'draw'
-  const brush = tool === 'erase' || mode !== 'stitch' ? 'k' : stitchId
+  const brush = tool === 'erase' || mode !== 'stitch' ? plainOf(chart) : stitchId
   const rowH = view.cell * ratio
   const ink = tool === 'erase' ? 0 : activeColor
   const stamping = pasting || (mode === 'motif' && tool === 'draw')
@@ -236,7 +236,7 @@ export function ChartCanvas() {
     } else if (cursor && stamping) {
       const { width, height } = motifSize(motif)
       const o = stampOrigin(cursor)
-      const ghost = stampMotif({ construction: 'flat', rows: Array.from({ length: height }, () => Array<string>(width).fill('k')) }, motif, 0, 0, 1, mirrored)
+      const ghost = stampMotif(createChart(width, height), motif, 0, 0, 1, mirrored)
       ctx.globalAlpha = 0.45
       ctx.fillStyle = theme.accent
       ghost.colors!.forEach((row, r) =>
@@ -508,14 +508,14 @@ export function ChartCanvas() {
       else useStore.getState().edit((c) => paintColor(c, here, here, ink))
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
-      useStore.getState().edit((c) => (onStitches ? placeStitch(c, here.row, here.col, 'k') : paintColor(c, here, here, 0)))
+      useStore.getState().edit((c) => (onStitches ? placeStitch(c, here.row, here.col, plainOf(c)) : paintColor(c, here, here, 0)))
     }
   }
 
   const cursorRow = cursor && chart.rows[cursor.row]
   const described =
     cursorRow && cursor.col < cursorRow.length
-      ? `Ferro ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}${isColorwork(chart) ? `, filo ${colorAt(chart, cursor.row, cursor.col) + 1}` : ''}`
+      ? `${rowTerms(chart).One} ${cursor.row + 1}, maglia ${cursorRow.length - cursor.col}: ${stitch(cursorRow[headOf(cursorRow, cursor.col)]!).name}${isColorwork(chart) ? `, filo ${colorAt(chart, cursor.row, cursor.col) + 1}` : ''}`
       : ''
   const zoomCentre = (factor: number) => zoomAt(factor, size.width / 2, size.height / 2)
 
@@ -527,7 +527,7 @@ export function ChartCanvas() {
           className={`tool-${tool}`}
           tabIndex={0}
           role="application"
-          aria-label={working ? 'Schema con il ferro in corso evidenziato' : `${onFabric ? 'Tessuto da disegnare' : 'Griglia dello schema'}. Frecce per spostarti, Invio per usare lo strumento scelto, Canc per cancellare.`}
+          aria-label={working ? 'Schema con la riga in corso evidenziata' : `${onFabric ? 'Tessuto da disegnare' : 'Griglia dello schema'}. Frecce per spostarti, Invio per usare lo strumento scelto, Canc per cancellare.`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={(e) => finish(e, false)}
@@ -535,7 +535,7 @@ export function ChartCanvas() {
           onPointerLeave={() => !pointers.current.size && setCursor(null)}
           onKeyDown={onKeyDown}
         />
-        {!working && <button className="surface" aria-label={onFabric ? 'Torna allo schema' : 'Disegna sul tessuto'} onClick={() => setSurface(onFabric ? 'chart' : 'fabric')}>
+        {!working && !chart.craft && <button className="surface" aria-label={onFabric ? 'Torna allo schema' : 'Disegna sul tessuto'} onClick={() => setSurface(onFabric ? 'chart' : 'fabric')}>
           <Icon name={onFabric ? 'grid' : 'fabric'} />
           <span>
             <span className="long">{onFabric ? 'Torna allo ' : 'Disegna sul '}</span>

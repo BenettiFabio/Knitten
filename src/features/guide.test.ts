@@ -13,7 +13,7 @@ it('reads every topic of the guide', () => {
 it('only names buttons that exist in the app', () => {
   const names = GUIDE.flatMap((t) => t.blocks.flatMap((b) => b.lines.flatMap((l) => l.split('**').filter((_, i) => i % 2))))
   expect(names.length).toBeGreaterThan(40)
-  // Built from the word for the row, which is "Giro" when knitting in the round.
-  const built = ['Ferro fatto']
+  // Built from the word for the row, which changes with craft and construction.
+  const built = ['Ferro fatto', 'Riga fatta']
   expect([...new Set(names)].filter((n) => !built.includes(n) && !app.includes(n.toLowerCase()))).toEqual([])
 })

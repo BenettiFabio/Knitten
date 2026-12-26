@@ -1,15 +1,15 @@
-import { chartWidth, isColorwork, stitchesInRow, type Chart } from '../core/chart'
+import { chartWidth, craftOf, isColorwork, rowTerms, stitchesInRow, type Chart } from '../core/chart'
 import { cropChart } from '../core/clip'
-import { STITCHES } from '../core/stitches'
+import { stitchesOf } from '../core/stitches'
 import { drawChart, FONT, PRINT_THEME } from './chart'
-import { fabricTile, ROW_RATIO } from './fabric'
+import { fabricHeight, fabricTile } from './fabric'
 import { drawGlyph, type SymbolStyle } from './glyphs'
 
 const TITLE_FONT = '"Fredoka Variable", system-ui, sans-serif'
 
 export const usedStitches = (chart: Chart) => {
   const used = new Set(chart.rows.flatMap((r) => stitchesInRow(r).map((s) => s.stitch.id)))
-  return STITCHES.filter((s) => used.has(s.id))
+  return stitchesOf(craftOf(chart)).filter((s) => used.has(s.id))
 }
 
 /** Phones refuse larger canvases, or run out of memory while saving them. */
@@ -38,7 +38,7 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
   const across = Math.max(1, Math.round(28 / motifCols))
   const stitchSize = bodyW / (motifCols * across)
   // Pictures are shown whole when they are not too tall.
-  const repeatH = motif.rows.length * stitchSize * ROW_RATIO
+  const repeatH = fabricHeight(motif) * stitchSize
   const fabricH = Math.round(isColorwork(chart) ? Math.min(Math.max(repeatH, bodyW * 0.4), bodyW * 1.2) : bodyW * 0.55)
   const chartY = titleH + fabricH + 44
   const legendY = chartY + rows * cell + 70
@@ -104,7 +104,7 @@ export async function renderSheet(name: string, chart: Chart, color: string, sty
     ctx.lineWidth = 4
     ctx.strokeRect(side, noteY - 10, legendCell, legendCell)
     ctx.fillText(
-      `Riquadro da ripetere: ${w} maglie (dalla ${cols - col - w + 1} alla ${cols - col}) e ${h} ferri (dal ${row + 1} al ${row + h})`,
+      `Riquadro da ripetere: ${w} maglie (dalla ${cols - col - w + 1} alla ${cols - col}) e ${h} ${rowTerms(chart).many} (da ${row + 1} a ${row + h})`,
       side + legendCell + 14,
       noteY - 10 + legendCell / 2,
       bodyW - legendCell - 14,
@@ -124,7 +124,7 @@ interface Box {
 export function paintFabric(ctx: CanvasRenderingContext2D, chart: Chart, color: string, stitchSize: number, box: Box, pixelRatio = 1) {
   const tile = fabricTile(chart, stitchSize * pixelRatio, color)
   const w = chartWidth(chart) * stitchSize
-  const h = chart.rows.length * stitchSize * ROW_RATIO
+  const h = fabricHeight(chart) * stitchSize
   ctx.save()
   ctx.beginPath()
   ctx.rect(box.x, box.y, box.width, box.height)

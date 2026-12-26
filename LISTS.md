@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.7.0 alla destinataria. L'uncinetto aspetta.**
+**Adesso: far provare la v2.0.0 alla destinataria.**
 
 ## Da fare con Fabio
 
@@ -127,12 +127,18 @@ Dalle prime prove di Fabio sul telefono.
 - [ ] Prova del link e del QR su telefono reale (Fabio)
 - [ ] Far controllare calze e scialle a chi lavora a maglia
 
-## v2.0 Uncinetto (più avanti)
+## v2.0 Uncinetto: fatta
 
-- [ ] Uncinetto a righe orizzontali (esclusi granny square e centrini)
+- [x] Progetti a uncinetto accanto a quelli ai ferri, senza finestre in più: l'editor si adatta al progetto
+- [x] 18 punti, simboli internazionali o sigle, tessuto disegnato
+- [x] Istruzioni con catenelle di avvio e di salita, contatore di righe
+- [x] Su telefono colori e vista del tessuto stanno in alto: tessuto e schema vicini, niente tocchi per sbaglio
+- [x] 18 schemi pronti, foto a uncinetto, sciarpe e coperte
+- [ ] Far controllare tutto a chi lavora a uncinetto
 
 ## Idee
 
+- Uncinetto: granny square e centrini, cappelli e amigurumi (servono schemi rotondi, non a griglia)
 - APK Android, se l'app installata dal browser non basta
 - Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria
 - Altri capi: guanti, maglione con giromanica sagomato

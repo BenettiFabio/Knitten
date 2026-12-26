@@ -13,7 +13,8 @@ export interface Advice {
 /** Points out what makes stranded colourwork harder. Never blocks: intarsia avoids both. */
 export function advise(chart: Chart): Advice {
   const advice: Advice = { floats: null, crowded: null }
-  if (!isColorwork(chart)) return advice
+  // With a hook the other yarns are worked over and hidden inside the stitches.
+  if (!isColorwork(chart) || chart.craft) return advice
   for (let row = 0; row < chart.rows.length; row++) {
     const last = new Map<number, number>()
     let longest = 0

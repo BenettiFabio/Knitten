@@ -1,6 +1,6 @@
-import { addYarn, chartWidth, colorAt, COVERED, placeStitch, type Cell, type Chart, type Construction } from './chart'
+import { addYarn, chartWidth, colorAt, COVERED, craftOf, placeStitch, plainOf, type Cell, type Chart, type Construction } from './chart'
 import { yarnLetter, type Motif } from './motifs'
-import { stitch, STITCHES } from './stitches'
+import { fitsCraft, stitch, STITCHES } from './stitches'
 
 /** A copied piece of chart. It carries its yarns, so it can be pasted into another project. */
 export type Clip = Pick<Chart, 'rows' | 'colors' | 'accents'>
@@ -21,27 +21,27 @@ export function areaBetween(chart: Chart, a: Cell, b: Cell): Area | null {
   return top < row || right < col ? null : { row, col, width: right - col + 1, height: top - row + 1 }
 }
 
-/** Replaces wide stitches that do not fit entirely with knit cells. */
-function repair(row: string[]): string[] {
+/** Replaces wide stitches that do not fit entirely with plain cells. */
+function repair(row: string[], plain: string): string[] {
   const out = [...row]
   for (let c = 0; c < out.length; ) {
     const id = out[c]!
     const w = id === COVERED ? 1 : stitch(id).width
     const whole = id !== COVERED && c + w <= out.length && out.slice(c + 1, c + w).every((v) => v === COVERED)
     if (whole) c += w
-    else out[c++] = 'k'
+    else out[c++] = plain
   }
   return out
 }
 
 export function copyArea(chart: Chart, a: Area): Clip {
-  const rows = chart.rows.slice(a.row, a.row + a.height).map((r) => repair(r.slice(a.col, a.col + a.width)))
+  const rows = chart.rows.slice(a.row, a.row + a.height).map((r) => repair(r.slice(a.col, a.col + a.width), plainOf(chart)))
   const colors = rows.map((r, i) => r.map((_, c) => colorAt(chart, a.row + i, a.col + c)))
   return { rows, colors, accents: chart.accents ?? [] }
 }
 
 /** The area as a chart of its own, for previewing one repeat. */
-export const cropChart = (chart: Chart, a: Area): Chart => ({ construction: chart.construction, ...copyArea(chart, a) })
+export const cropChart = (chart: Chart, a: Area): Chart => ({ construction: chart.construction, ...(chart.craft && { craft: chart.craft }), ...copyArea(chart, a) })
 
 /** Pastes with the bottom-left cell at the given position. Parts outside the chart are left out. */
 export function pasteClip(chart: Chart, clip: Clip, at: Cell): Chart {
@@ -56,6 +56,9 @@ export function pasteClip(chart: Chart, clip: Clip, at: Cell): Chart {
   }
 
   const width = chartWidth(chart)
+  const plain = plainOf(chart)
+  // Between knitting and crochet only the picture makes sense.
+  const sameCraft = clip.rows.every((row) => row.every((id) => fitsCraft(id, craftOf(chart))))
   const inside = (row: number, col: number) => row >= 0 && row < chart.rows.length && col >= 0 && col < width
   const colors = next.rows.map((r, i) => r.map((_, c) => colorAt(next, i, c)))
   clip.rows.forEach((cells, r) => {
@@ -64,16 +67,17 @@ export function pasteClip(chart: Chart, clip: Clip, at: Cell): Chart {
       const col = at.col + c
       if (!inside(row, col)) return
       colors[row]![col] = yarnFor.get(clip.colors?.[r]?.[c] ?? 0) ?? 0
+      if (!sameCraft) return
       if (id === COVERED) {
         // Its stitch started outside the chart and was not placed.
         let head = c
         while (cells[head] === COVERED) head--
-        if (!inside(row, at.col + head)) next = placeStitch(next, row, col, 'k')
+        if (!inside(row, at.col + head)) next = placeStitch(next, row, col, plain)
         return
       }
       const fits = inside(row, col + stitch(id).width - 1)
       if (fits) next = placeStitch(next, row, col, id)
-      else for (let k = col; k < width; k++) next = placeStitch(next, row, k, 'k')
+      else for (let k = col; k < width; k++) next = placeStitch(next, row, k, plain)
     })
   })
   return { ...next, colors }

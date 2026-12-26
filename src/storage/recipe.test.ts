@@ -27,7 +27,7 @@ it.each([
   ['repeat outside the chart', broken({ rows: [['k']], repeat: { row: 0, col: 0, width: 2, height: 1 } })],
   ['too large', broken({ rows: [Array(500).fill('k')] })],
   ['bad colour', broken({ yarnColor: 'url(x)' })],
-  ['newer version', broken({ schemaVersion: 3 })],
+  ['newer version', broken({ schemaVersion: 4 })],
   ['colour without a yarn', broken({ rows: [['k']], accents: ['#000000'], colors: [[2]] })],
   ['colours that do not match the rows', broken({ rows: [['k', 'k']], accents: ['#000000'], colors: [[1]] })],
 ])('rejects %s', (_, text) => expect(() => fromRecipe(text)).toThrow(RecipeError))

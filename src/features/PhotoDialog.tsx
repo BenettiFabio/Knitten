@@ -1,9 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { COLOR_LIMIT, MAX_SIZE, type Chart } from '../core/chart'
+import { COLOR_LIMIT, craftOf, createChart, MAX_SIZE, plainStitch, rowTerms, type Chart } from '../core/chart'
 import { putBack, sceneFromPixels, wipe, type Mask } from '../core/cutout'
 import { cm, heightInCm, widthInCm } from '../core/gauge'
 import { clipFromPixels, MAX_PHOTO_YARNS, photoSize, SAMPLES } from '../core/photo'
-import { drawFabricTile, ROW_RATIO } from '../render/fabric'
+import { drawFabricTile, fabricHeight } from '../render/fabric'
+import type { Craft } from '../core/stitches'
 import { Dialog } from '../ui/Dialog'
 import { Icon, type IconName } from '../ui/Icon'
 import { prepareCanvas } from '../ui/useSize'
@@ -168,7 +169,9 @@ export function PhotoDialog({ onClose }: { onClose(): void }) {
 
 function PhotoEditor({ photo, name, onClose }: { photo: HTMLCanvasElement; name: string; onClose(): void }) {
   const { project, create, copy, setTool, setSurface } = useStore()
-  const { gauge } = project
+  // Another craft has another swatch.
+  const [craft, setCraft] = useState(craftOf(project.chart))
+  const gauge = craft === craftOf(project.chart) ? project.gauge : undefined
   const [shape, setShape] = useState<Shape>('whole')
   const [zoom, setZoom] = useState(1)
   const [centre, setCentre] = useState({ x: 0.5, y: 0.5 })
@@ -191,11 +194,11 @@ function PhotoEditor({ photo, name, onClose }: { photo: HTMLCanvasElement; name:
 
   const crop = useMemo(() => cropOf(photo, shape, zoom, centre), [photo, shape, zoom, centre])
   const aspect = crop.width / crop.height
-  const size = photoSize(wanted, aspect, gauge ? gauge.rows / gauge.stitches : 1 / ROW_RATIO, MAX_SIZE)
+  const size = photoSize(wanted, aspect, gauge ? gauge.rows / gauge.stitches : 1 / fabricHeight(createChart(1, 1, 'flat', craft)), MAX_SIZE)
   // Sliders and dragging stay smooth: the chart catches up.
-  const settings = useDeferredValue(useMemo(() => ({ crop, away, width: size.width, height: size.height, yarns, tidy, picked, ground }), [crop, away, size.width, size.height, yarns, tidy, picked, ground]))
+  const settings = useDeferredValue(useMemo(() => ({ crop, away, plain: plainStitch(craft), width: size.width, height: size.height, yarns, tidy, picked, ground }), [crop, away, craft, size.width, size.height, yarns, tidy, picked, ground]))
   const { clip, color } = useMemo(() => clipFromPixels(pixelsOf(photo, settings.crop, settings.away, settings.width, settings.height), settings), [photo, settings])
-  const chart = useMemo((): Chart => ({ construction: 'flat', ...clip }), [clip])
+  const chart = useMemo((): Chart => ({ construction: 'flat', ...(clip.rows[0]![0] === 'sc' && { craft: 'crochet' }), ...clip }), [clip])
 
   const shown = { width: aspect >= 1 ? BOX : BOX * aspect, height: aspect >= 1 ? BOX / aspect : BOX }
   useEffect(() => {
@@ -212,9 +215,9 @@ function PhotoEditor({ photo, name, onClose }: { photo: HTMLCanvasElement; name:
     ctx.globalCompositeOperation = 'source-over'
   }, [photo, crop, away, ground, shown.width, shown.height])
   useEffect(() => {
-    const [w, h] = [settings.width, settings.height]
-    const cell = Math.min(BOX / w, BOX / (h * ROW_RATIO))
-    const { ctx } = prepareCanvas(result.current!, w * cell, h * cell * ROW_RATIO)
+    const w = settings.width
+    const cell = Math.min(BOX / w, BOX / fabricHeight(chart))
+    const { ctx } = prepareCanvas(result.current!, w * cell, fabricHeight(chart) * cell)
     result.current!.style.width = `${w * cell}px`
     drawFabricTile(ctx, chart, cell, color, { detail: cell >= 8 })
   }, [chart, color, settings])
@@ -287,7 +290,7 @@ function PhotoEditor({ photo, name, onClose }: { photo: HTMLCanvasElement; name:
         <figure>
           <canvas ref={result} role="img" aria-label="Anteprima del tessuto" />
           <figcaption>
-            {settings.width} maglie × {settings.height} ferri
+            {settings.width} maglie × {settings.height} {rowTerms(chart).many}
             {gauge && `, circa ${cm(widthInCm(gauge, settings.width))} × ${cm(heightInCm(gauge, settings.height))}`}
           </figcaption>
         </figure>
@@ -379,6 +382,15 @@ function PhotoEditor({ photo, name, onClose }: { photo: HTMLCanvasElement; name:
         <input type="checkbox" checked={tidy} onChange={(e) => setTidy(e.target.checked)} />
         Togli le maglie isolate
       </label>
+      <Choice<Craft>
+        legend="Come lo lavori?"
+        value={craft}
+        onChange={setCraft}
+        options={[
+          ['knit', 'Ai ferri'],
+          ['crochet', 'A uncinetto, a maglia bassa'],
+        ]}
+      />
       <Choice<Shape> legend="Inquadratura" value={shape} options={SHAPES} onChange={setShape} />
       <p className="hint">
         Meno colori vuol dire meno fili da portare sul retro. Se lo aggiungi allo schema aperto, il primo colore qui sopra prende il posto del filo di base.

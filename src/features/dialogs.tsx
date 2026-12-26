@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { chartWidth, createChart, MAX_SIZE, type Construction } from '../core/chart'
+import { chartWidth, craftOf, createChart, MAX_SIZE, rowTerms, type Construction } from '../core/chart'
+import { CROCHET_LIBRARY } from '../core/crochet-library'
 import { LIBRARY, type Pattern } from '../core/library'
+import type { Craft } from '../core/stitches'
 import type { SymbolStyle } from '../render/glyphs'
 import { renderSheet, SHEET_PIXELS } from '../render/sheet'
 import { canvasToPdf, canvasToPng, fileName, saveFile } from '../storage/files'
@@ -22,18 +24,31 @@ interface Props {
 }
 
 const GROUPS: Pattern['group'][] = ['Base e coste', 'Rilievo', 'Trine', 'Trecce', 'Jacquard']
+const CRAFTS: [Craft, string][] = [
+  ['knit', 'Ai ferri'],
+  ['crochet', 'A uncinetto'],
+]
 
 export function LibraryDialog({ onClose }: Props) {
   const color = useStore((s) => s.project.color)
   const create = useStore((s) => s.create)
+  const [craft, setCraft] = useState<Craft>(craftOf(useStore((s) => s.project.chart)))
+  const patterns = craft === 'crochet' ? CROCHET_LIBRARY : LIBRARY
   return (
     <Dialog title="Schemi pronti" onClose={onClose}>
+      <div className="segments" role="group" aria-label="Tipo di lavoro">
+        {CRAFTS.map(([id, label]) => (
+          <button key={id} aria-pressed={craft === id} onClick={() => setCraft(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <p>Scegline uno per iniziare un nuovo progetto. Quello aperto resta salvato.</p>
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => patterns.some((p) => p.group === g)).map((g) => (
         <section key={g}>
           <h3>{g}</h3>
           <div className="gallery">
-            {LIBRARY.filter((p) => p.group === g).map((p) => (
+            {patterns.filter((p) => p.group === g).map((p) => (
               <button
                 key={p.id}
                 onClick={() => {
@@ -120,6 +135,15 @@ export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: st
         >
           Nuovo schema
         </button>
+        <button
+          className="secondary"
+          onClick={() => {
+            create({ name: 'Nuovo schema a uncinetto', chart: createChart(20, 14, 'flat', 'crochet') })
+            onClose()
+          }}
+        >
+          Nuovo a uncinetto
+        </button>
         <button className="secondary" onClick={() => setPhoto(true)}>
           Da una foto
         </button>
@@ -182,6 +206,7 @@ export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: st
               <span>
                 <strong>{p.name || 'Senza nome'}</strong>
                 <small>
+                  {p.chart.craft && 'Uncinetto · '}
                   {p.id === project.id
                     ? 'Aperto adesso'
                     : new Date(p.updatedAt).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -286,6 +311,8 @@ export function SettingsDialog({ onClose }: Props) {
   const { project, setSize, setConstruction, style, setStyle } = useStore()
   const w = chartWidth(project.chart)
   const h = project.chart.rows.length
+  const { Many, many } = rowTerms(project.chart)
+  const crochet = !!project.chart.craft
   const [look, setLook] = useState(readAppearance)
   const changeLook = (change: Partial<Appearance>) => {
     const next = { ...look, ...change }
@@ -296,8 +323,8 @@ export function SettingsDialog({ onClose }: Props) {
     <Dialog title="Impostazioni" onClose={onClose}>
       <h3>Dimensioni</h3>
       <Stepper label="Maglie" max={MAX_SIZE} value={w} onChange={(v) => setSize(v, h)} />
-      <Stepper label="Ferri" max={MAX_SIZE} value={h} onChange={(v) => setSize(w, v)} />
-      <p className="hint">Le maglie si aggiungono a sinistra e i ferri in alto. Puoi sempre annullare.</p>
+      <Stepper label={Many} max={MAX_SIZE} value={h} onChange={(v) => setSize(w, v)} />
+      <p className="hint">Le maglie si aggiungono a sinistra e {many === 'righe' ? 'le' : 'i'} {many} in alto. Puoi sempre annullare.</p>
       <Choice<Construction>
         legend="Lavorazione"
         value={project.chart.construction}
@@ -309,13 +336,20 @@ export function SettingsDialog({ onClose }: Props) {
       />
       <Choice<SymbolStyle>
         legend="Simboli"
-        value={style}
+        value={crochet && style === 'dot' ? 'dash' : style}
         onChange={setStyle}
-        options={[
-          ['dash', 'Rovescio con il trattino'],
-          ['dot', 'Rovescio con il punto'],
-          ['letters', 'Lettere al posto dei simboli'],
-        ]}
+        options={
+          crochet
+            ? [
+                ['dash', 'Simboli internazionali'],
+                ['letters', 'Sigle al posto dei simboli'],
+              ]
+            : [
+                ['dash', 'Rovescio con il trattino'],
+                ['dot', 'Rovescio con il punto'],
+                ['letters', 'Lettere al posto dei simboli'],
+              ]
+        }
       />
       <fieldset className="moods">
         <legend>Tema dell'app</legend>

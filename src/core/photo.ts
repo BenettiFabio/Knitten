@@ -99,6 +99,8 @@ export interface PhotoOptions {
   picked?: string[]
   /** Yarn for the transparent parts of the picture. It becomes the main one. */
   ground?: string
+  /** Stitch to fill the chart with. */
+  plain?: string
 }
 
 /** Small details lose the vote inside their stitch: a picked colour counts double. */
@@ -110,7 +112,7 @@ const labOf = (hex: string) => toLab(...([1, 3, 5].map((i) => parseInt(hex.slice
  * Turns pixels (RGBA, SAMPLES per stitch in both directions) into a piece of chart.
  * The most used colour is the main yarn: `color`, index 0 in the clip.
  */
-export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns, tidy, picked = [], ground = '#ffffff' }: PhotoOptions): { clip: Clip; color: string } {
+export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns, tidy, picked = [], ground = '#ffffff', plain = 'k' }: PhotoOptions): { clip: Clip; color: string } {
   const across = width * SAMPLES
   const bins = new Map<number, { sum: Vec; weight: number }>()
   const binOf = (i: number) => ((pixels[i]! >> 3) << 10) | ((pixels[i + 1]! >> 3) << 5) | (pixels[i + 2]! >> 3)
@@ -152,7 +154,7 @@ export function clipFromPixels(pixels: ArrayLike<number>, { width, height, yarns
   const colors = cells.map((row) => row.map((v) => order.indexOf(hexes[v]!))).reverse()
   return {
     color: order[0]!,
-    clip: { rows: colors.map((row) => row.map(() => 'k')), colors, accents: order.slice(1) },
+    clip: { rows: colors.map((row) => row.map(() => plain)), colors, accents: order.slice(1) },
   }
 }
 

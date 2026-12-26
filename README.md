@@ -2,7 +2,7 @@
 
 **[Apri l'app](https://benettifabio.github.io/Knitten/)**
 
-Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funziona su telefono e computer, anche offline.
+Web app per disegnare schemi di maglia ai ferri e a uncinetto e vedere subito il tessuto. Funziona su telefono e computer, anche offline.
 
 La guida qui sotto è la stessa che si apre nell'app dalla voce **Guida** del menu. Le parole in grassetto sono i nomi dei pulsanti.
 
@@ -18,6 +18,16 @@ Su telefono tutte le voci sono nel pulsante **Menu**, in alto a sinistra. Sul co
 4. Tocca **Lavora** per seguire lo schema ferro per ferro, o **Scarica** per avere immagine e PDF.
 
 Non serve salvare: ci pensa l'app. Le frecce in alto annullano e ripristinano.
+
+## Ferri o uncinetto
+
+Ogni progetto è ai ferri oppure a uncinetto, e l'app si adatta da sola: punti, simboli, istruzioni e contatore.
+
+- In **Schemi pronti** scegli in alto **Ai ferri** o **A uncinetto**.
+- In **Progetti** ci sono **Nuovo schema**, ai ferri, e **Nuovo a uncinetto**.
+- A uncinetto trovi maglie basse e alte, **Traforo** con catenelle e ventagli, **Rilievo** con noccioline e coste.
+- Le istruzioni contano anche le catenelle per avviare e per salire a ogni riga.
+- Il disegno sul tessuto e i capi in taglia ci sono solo ai ferri; a uncinetto ci sono sciarpe e coperte.
 
 ## Muoversi nello schema
 
@@ -46,7 +56,7 @@ Tocca **Tessuto** sopra la griglia: disegni sulla maglia e l'app scrive i simbol
 ## Colori e jacquard
 
 - In **Colori** scegli il filo con cui disegnare. Puoi averne fino a 12.
-- Per cambiare la tinta di un filo, selezionalo e scegli dalla barra sotto il tessuto.
+- Per cambiare la tinta di un filo, selezionalo e scegli dalla barra dei colori accanto al tessuto.
 - L'app avvisa se sul retro restano fili lunghi o se in un ferro ci sono più di due fili.
 
 ## Figure da timbrare
@@ -72,7 +82,7 @@ La trovi in **Progetti** e in **Figure**, con **Da una foto**. La foto non lasci
 2. **Togli sfondo**: tocca lo sfondo e sparisce. Se prende troppo, abbassa **Quanto sfondo prende**.
 3. **Rimetti** fa tornare le parti tolte per sbaglio.
 4. **Prendi colore** conserva un colore che non vuoi perdere, come gli occhi.
-5. Scegli maglie e colori, poi **Crea un nuovo schema** o **Aggiungi a quello aperto**.
+5. Scegli maglie, colori e se lavorarla ai ferri o a uncinetto, poi **Crea un nuovo schema** o **Aggiungi a quello aperto**.
 
 ## Fare un capo: taglie e lana
 
@@ -88,7 +98,7 @@ Taglie e lana sono indicative: controlla sempre prima di iniziare un capo intero
 ## Lavorare con il contaferri
 
 - **Lavora** mostra un ferro per volta, con le istruzioni scritte.
-- Tocca **Ferro fatto** a ogni ferro, **Indietro** se hai sbagliato. L'app ricorda il punto raggiunto, anche se la chiudi.
+- Tocca **Ferro fatto** a ogni ferro (o **Riga fatta** a uncinetto), **Indietro** se hai sbagliato. L'app ricorda il punto raggiunto, anche se la chiudi.
 - **Tutte le istruzioni** apre il testo completo, con la spiegazione dei punti.
 - **Azzera** ricomincia dal primo ferro.
 

@@ -1,5 +1,6 @@
 import { chartWidth, colorAt, COVERED, type Chart } from './chart'
 import { cropChart } from './clip'
+import { castOnText } from './instructions'
 import { cm, piece, widthInCm, type Gauge } from './gauge'
 
 export type GarmentKind = 'rectangle' | 'hat' | 'socks' | 'shawl' | 'sweater'
@@ -162,11 +163,17 @@ function rectangle(chart: Chart, gauge: Gauge, s: Record<string, number>): Garme
         width,
         height,
         outline: [[0, 0], [width, 0], [width, height], [0, height]],
-        steps: [`Avvia ${some(across.total)}: ${detail(across, 'di bordo')}.`, `Lavora ${up.total} ferri: ${detail(up, 'fuori dalla ripetizione')}.`, 'Chiudi tutte le maglie, senza stringere.'],
+        steps: [
+          ...(chart.craft
+            ? [castOnText({ ...chart, construction: 'flat' }, across.total), `In larghezza ci stanno ${detail(across, 'maglie di bordo')}.`]
+            : [`Avvia ${some(across.total)}: ${detail(across, 'di bordo')}.`]),
+          `Lavora ${up.total} ${chart.craft ? 'righe' : 'ferri'}: ${detail(up, 'fuori dalla ripetizione')}.`,
+          chart.craft ? 'Taglia il filo e tiralo attraverso l’ultimo anello.' : 'Chiudi tutte le maglie, senza stringere.',
+        ],
         stitches: across.total * up.total,
       },
     ],
-    finishing: ['A maglia rasata i bordi si arrotolano: se dà fastidio, aggiungi qualche maglia e qualche ferro a legaccio tutto intorno.'],
+    finishing: [chart.craft ? 'Per un bordo più regolare fai un giro di maglia bassa tutto intorno, con 3 maglie in ogni angolo.' : 'A maglia rasata i bordi si arrotolano: se dà fastidio, aggiungi qualche maglia e qualche ferro a legaccio tutto intorno.'],
     extra: 0,
   }
 }
@@ -481,8 +488,14 @@ function narrowed(chart: Chart): Chart {
   return step === width ? chart : cropChart(chart, { row: 0, col: 0, width: step, height: chart.rows.length })
 }
 
+/** Shaped pieces are only worked out for knitting. */
+export const garmentKinds = (chart: Chart) => (chart.craft ? (['rectangle'] as const) : (Object.keys(GARMENTS) as GarmentKind[]))
+
+/** The plan to show for a chart, whatever was saved. */
+export const planFor = (chart: Chart, plan?: Plan) => completePlan(plan && garmentKinds(chart).some((k) => k === plan.kind) ? plan : defaultPlan('rectangle'))
+
 export function garment(chart: Chart, gauge: Gauge, plan: Plan): Garment {
-  const { kind, sizes } = completePlan(plan)
+  const { kind, sizes } = planFor(chart, plan)
   return { rectangle, hat, socks, shawl, sweater }[kind](narrowed(chart), gauge, sizes)
 }
 

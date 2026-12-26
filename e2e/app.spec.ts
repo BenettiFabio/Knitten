@@ -165,6 +165,67 @@ test('a phone short of memory still gets a smaller image', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/png$/)
 })
 
+test('crochet: draw, read, work, and go back to knitting', async ({ page, browser }) => {
+  await menu(page, 'Progetti')
+  await button(page, 'Nuovo a uncinetto').click()
+  await expect(status(page)).toContainText('Tutte le righe tornano')
+  await expect(button(page, 'Disegna sul tessuto')).toHaveCount(0)
+  await expect(button(page, 'Traforo')).toBeVisible()
+  await grid(page).focus()
+  for (const key of ['ArrowDown', 'Enter']) await page.keyboard.press(key)
+  await button(page, 'Altri').click()
+  await button(page, 'Aumento a maglia bassa').click()
+  await grid(page).focus()
+  for (const key of ['ArrowDown', 'ArrowUp', 'Enter']) await page.keyboard.press(key)
+  await expect(status(page)).toContainText('Riga 3. La riga sotto ha 21 maglie')
+  await button(page, 'Annulla').click()
+
+  const saved = await recipe(page)
+  expect(saved.data).toMatchObject({ schemaVersion: 3, craft: 'crochet' })
+  expect(saved.data.rows[0][19]).toBe('dc')
+  await menu(page, 'Lavora')
+  await expect(page.locator('.row-text')).toContainText('Avvia 23 catenelle')
+  await button(page, 'Riga fatta').click()
+  await expect(page.locator('.row-text')).toContainText('1 catenella, 20 maglie basse')
+  await button(page, 'Esci').click()
+  await menu(page, 'Scarica')
+  const download = page.waitForEvent('download')
+  await button(page, 'Scarica PDF').click()
+  expect((await readFile(await (await download).path())).subarray(0, 4).toString()).toBe('%PDF')
+  await button(page, 'Chiudi').click()
+
+  await menu(page, 'Schemi pronti')
+  await expect(button(page, 'A uncinetto')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Ventagli').click()
+  await menu(page, 'Schemi pronti')
+  await button(page, 'Ai ferri').click()
+  await button(page, 'Rombo aran').click()
+  await expect(button(page, 'Trecce')).toBeVisible()
+  await expect(button(page, 'Disegna sul tessuto')).toBeVisible()
+  await grid(page).focus()
+  for (const key of ['ArrowDown', 'Enter']) await page.keyboard.press(key)
+  expect((await recipe(page)).data.craft).toBeUndefined()
+
+  const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
+  await other.goto('http://localhost:4179/')
+  await menu(other, 'Progetti')
+  await other.getByLabel('File della ricetta').setInputFiles(saved.path)
+  await expect(status(other)).toContainText('Tutte le righe tornano')
+  await other.context().close()
+})
+
+test('a photo can become a crochet chart', async ({ page }) => {
+  await menu(page, 'Progetti')
+  await button(page, 'Da una foto').click()
+  await page.getByLabel('Foto', { exact: true }).setInputFiles(await catPhoto(page))
+  await page.getByLabel('A uncinetto, a maglia bassa').check()
+  await expect(page.getByRole('dialog')).toContainText('42 righe')
+  await button(page, 'Crea un nuovo schema').click()
+  const { data } = await recipe(page)
+  expect(data.craft).toBe('crochet')
+  expect(new Set(data.rows.flat())).toEqual(new Set(['sc']))
+})
+
 test('the guide opens from the question mark, one topic at a time', async ({ page }) => {
   await menu(page, 'Guida')
   const dialog = page.getByRole('dialog')
@@ -248,6 +309,14 @@ test('a link for others starts from the beginning, a broken one is explained', a
   await menu(other, 'Lavora')
   await expect(other.getByRole('heading', { level: 2 })).toContainText('Ferro 1')
   await context.close()
+})
+
+test('on a phone no button sits between fabric and chart', async ({ page }) => {
+  test.skip(page.viewportSize()!.width >= 900, 'side by side on a laptop')
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+  const [tools, fabric, chart] = [await box('.fabric-tools'), await box('.fabric-box'), await box('.chart-pane')]
+  expect(Math.abs(tools.y + tools.height - fabric.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(fabric.y + fabric.height - chart.y)).toBeLessThanOrEqual(1)
 })
 
 test('nothing is wider than the screen', async ({ page }) => {
@@ -583,7 +652,7 @@ test('knitting along: the row counter remembers the place', async ({ page }) => 
   await menu(page, 'Lavora')
   await expect(panel).toContainText('Ferro 2 di 12')
   for (let i = 0; i < 10; i++) await button(page, 'Ferro fatto').click()
-  await button(page, 'Fatto, ripeti dal 1').click()
+  await button(page, 'Fatto, ripeti da 1').click()
   await expect(panel).toContainText('Ripetizione 2')
   await button(page, 'Tutte le istruzioni').click()
   await expect(page.getByRole('dialog')).toContainText('Avvia 20 maglie')

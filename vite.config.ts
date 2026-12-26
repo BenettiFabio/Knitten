@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
           manifest: {
             name: 'Knitten',
             short_name: 'Knitten',
-            description: 'Disegna schemi di maglia ai ferri e guarda subito il tessuto.',
+            description: 'Disegna schemi ai ferri e a uncinetto e guarda subito il tessuto.',
             lang: 'it',
             display: 'standalone',
             start_url: '.',

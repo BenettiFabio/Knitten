@@ -4,7 +4,7 @@ import { GARMENTS, type GarmentKind, type Plan } from '../core/garment'
 import type { Swatch } from '../core/yarn'
 import { GAUGE_LIMIT, type Gauge } from '../core/gauge'
 import type { Progress } from '../core/progress'
-import { isStitchId, stitch } from '../core/stitches'
+import { fitsCraft, isStitchId, stitch } from '../core/stitches'
 
 export interface Project {
   id: string
@@ -49,10 +49,12 @@ const size = z.number().min(1).max(999)
 
 const recipeSchema = z.object({
   format: z.literal('knitting-project'),
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   name: z.string().max(80),
   yarnColor: hex,
   construction: z.enum(['flat', 'round']),
+  /** Since version 3. Missing means knitting. */
+  craft: z.literal('crochet').optional(),
   /** First row is row 1 (bottom); cells go left to right. */
   rows: z
     .array(row)
@@ -73,7 +75,7 @@ const recipeSchema = z.object({
   ({ rows, colors, accents = [] }) =>
     !colors ||
     (colors.length === rows.length && colors.every((r) => r.length === rows[0]!.length && r.every((c) => c <= accents.length))),
-).refine(({ rows, repeat: r }) => !r || (r.col + r.width <= rows[0]!.length && r.row + r.height <= rows.length))
+).refine(({ rows, craft }) => rows.every((cells) => cells.every((id) => fitsCraft(id, craft ?? 'knit')))).refine(({ rows, repeat: r }) => !r || (r.col + r.width <= rows[0]!.length && r.row + r.height <= rows.length))
 
 const lines = (rows: unknown[]) => rows.map((r) => `    ${JSON.stringify(r)}`).join(',\n')
 
@@ -86,11 +88,11 @@ const details = ({ gauge, plan, yarn, notes }: Pick<Project, 'gauge' | 'plan' | 
 })
 
 export function toRecipe(p: Project): string {
-  const { rows, colors, accents = [], construction, repeat } = p.chart
+  const { rows, colors, accents = [], construction, craft, repeat } = p.chart
   // Single-colour recipes stay readable by the first version of the app.
   const colored = isColorwork(p.chart) || accents.length > 0
   const head = JSON.stringify(
-    { format: 'knitting-project', schemaVersion: colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(colored && { accents }), ...(repeat && { repeat }), ...details(p) },
+    { format: 'knitting-project', schemaVersion: craft ? 3 : colored ? 2 : 1, name: p.name, yarnColor: p.color, construction, ...(craft && { craft }), ...(colored && { accents }), ...(repeat && { repeat }), ...details(p) },
     null,
     2,
   )
@@ -116,11 +118,11 @@ export const fromRecipe = (text: string): Recipe => readRecipe(parseFile(text))
 /** Checks data that comes from outside the app. */
 export function readRecipe(data: unknown): Recipe {
   const version = (data as { schemaVersion?: unknown } | null)?.schemaVersion
-  if (typeof version === 'number' && version > 2) {
+  if (typeof version === 'number' && version > 3) {
     throw new RecipeError("La ricetta viene da una versione più recente. Aggiorna l'app e riprova.")
   }
   const parsed = recipeSchema.safeParse(data)
   if (!parsed.success) throw new RecipeError('La ricetta è incompleta o contiene punti che questa app non conosce.')
-  const { name, yarnColor, construction, rows, colors, accents, repeat } = parsed.data
-  return { name: name.trim() || 'Senza nome', color: yarnColor, ...details(parsed.data), chart: { construction, rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
+  const { name, yarnColor, construction, craft, rows, colors, accents, repeat } = parsed.data
+  return { name: name.trim() || 'Senza nome', color: yarnColor, ...details(parsed.data), chart: { construction, ...(craft && { craft }), rows, ...(colors && { colors }), ...(accents && { accents }), ...(repeat && { repeat }) } }
 }

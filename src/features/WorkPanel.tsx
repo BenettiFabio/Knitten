@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { isColorwork, validate } from '../core/chart'
+import { isColorwork, rowTerms, validate } from '../core/chart'
 import { cm, heightInCm } from '../core/gauge'
-import { groupsText, rowInstructions, rowText, rowWord } from '../core/instructions'
+import { castOnText, chains, groupsText, rowInstructions, rowText, turningChains } from '../core/instructions'
 import { loopOf, nextRow, onWrongSide, placeIn, previousRow, START, type Progress } from '../core/progress'
 import { Icon } from '../ui/Icon'
 import { InstructionsDialog } from './InstructionsDialog'
@@ -44,7 +44,9 @@ export function WorkPanel() {
   const place = placeIn(chart, project.progress)
   const { row, times, done } = place
   const loop = loopOf(chart)
-  const word = rowWord(chart)
+  const { One: word, Many, to, done: finished, dones } = rowTerms(chart)
+  const first = row === 0 && times === 1
+  const turn = first ? 0 : turningChains(chart, row)
   const wrongSide = onWrongSide(chart, place)
   const r = useMemo(() => rowInstructions(chart, row, wrongSide), [chart, row, wrongSide])
   const colored = isColorwork(chart)
@@ -75,6 +77,8 @@ export function WorkPanel() {
       </header>
       {issue && <p className="error">{issue.message}</p>}
       <p className="row-text">
+        {first && chart.craft && `${castOnText(chart)} `}
+        {turn > 0 && `${chains(turn)}, `}
         {r.repeat ? (
           <>
             {r.before.length > 0 && `${groupsText(r.before, colored)}, `}
@@ -98,7 +102,7 @@ export function WorkPanel() {
         </div>
       )}
       <p className="side">
-        {word === 'Ferro' ? 'Ferri fatti' : 'Giri fatti'}: {done}
+        {Many} {dones}: {done}
         {gauge && done > 0 && `, circa ${cm(heightInCm(gauge, done))}`}
         {times > 1 && ` · Ripetizione ${times}`}
       </p>
@@ -107,11 +111,11 @@ export function WorkPanel() {
           Indietro
         </button>
         <button className="primary" onClick={() => go(nextRow(chart, place, atLoopEnd))}>
-          {atLoopEnd ? `Fatto, ripeti dal ${loop.first + 1}` : `${word} fatto`}
+          {atLoopEnd ? `Fatto, ripeti da ${loop.first + 1}` : `${word} ${finished}`}
         </button>
         {atLoopEnd && !atTop && (
           <button className="secondary wide-step" onClick={() => go(nextRow(chart, place, false))}>
-            Fatto, basta ripetere: vai al {row + 2}
+            Fatto, basta ripetere: vai {to} {row + 2}
           </button>
         )}
       </div>

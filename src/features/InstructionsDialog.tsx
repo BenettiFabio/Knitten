@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { validate, type Chart } from '../core/chart'
-import { rowWord, writeInstructions } from '../core/instructions'
+import { rowTerms, validate, type Chart } from '../core/chart'
+import { writeInstructions } from '../core/instructions'
 import { loopOf } from '../core/progress'
 import type { TextLine } from '../storage/files'
 import type { Project } from '../storage/recipe'
@@ -9,22 +9,29 @@ import { useStore } from './store'
 
 const NOTE = 'La parte tra asterischi si ripete per le volte indicate. Quella tra parentesi quadre è il motivo da ripetere in larghezza.'
 
-const ODD = 'I ferri da ripetere sono dispari: a ogni ripetizione diritto e rovescio del lavoro si scambiano. Con Lavora l’app li inverte da sola.'
+const CROCHET_NOTE = {
+  flat: 'Le catenelle all’inizio di ogni riga servono per salire e non contano come maglia: girato il lavoro, la prima maglia va nella prima sotto.',
+  round: 'Chiudi ogni giro con 1 maglia bassissima nella prima maglia, poi sali con le catenelle indicate. Non contano come maglia.',
+}
+
+const odd = (chart: Chart) => `Il numero di ${rowTerms(chart).many} da ripetere è dispari: a ogni ripetizione diritto e rovescio del lavoro si scambiano. Con Lavora l’app ne tiene conto da sola.`
 const isOdd = (chart: Chart) => chart.construction === 'flat' && (loopOf(chart).last - loopOf(chart).first) % 2 === 0
 
 /** The written pattern as plain lines, for the PDF and the clipboard. */
 export function instructionLines({ name, chart, gauge }: Project): TextLine[] {
-  const { castOn, rows, glossary } = writeInstructions(chart)
+  const { start, rows, glossary } = writeInstructions(chart)
+  const { one, Many, many } = rowTerms(chart)
   const flat = chart.construction === 'flat'
   return [
     { text: name, title: true },
     { text: flat ? 'Lavoro in piano, andata e ritorno.' : 'Lavoro in tondo.' },
-    ...(gauge ? [{ text: `Campione: ${gauge.stitches} maglie e ${gauge.rows} ferri in 10 cm.` }] : []),
-    { text: `Avvia ${castOn} maglie.` },
-    ...(chart.repeat ? [{ text: `Motivo da ripetere in altezza: dal ${rowWord(chart).toLowerCase()} ${chart.repeat.row + 1} al ${chart.repeat.row + chart.repeat.height}.` }] : []),
+    ...(gauge ? [{ text: `Campione: ${gauge.stitches} maglie e ${gauge.rows} ${many} in 10 cm.` }] : []),
+    { text: start },
+    ...(chart.repeat ? [{ text: `Motivo da ripetere in altezza: ${one} ${chart.repeat.row + 1}, fino a ${chart.repeat.row + chart.repeat.height}.` }] : []),
     { text: NOTE },
-    ...(isOdd(chart) ? [{ text: ODD }] : []),
-    { text: flat ? 'Ferri' : 'Giri', title: true },
+    ...(chart.craft ? [{ text: CROCHET_NOTE[chart.construction] }] : []),
+    ...(isOdd(chart) ? [{ text: odd(chart) }] : []),
+    { text: Many, title: true },
     ...rows.map((r) => ({ text: `${r.label}: ${r.text}` })),
     ...(glossary.length ? [{ text: 'Come si lavorano i punti', title: true }] : []),
     ...glossary.map((g) => ({ text: `${g.name}: ${g.how}` })),
@@ -34,7 +41,7 @@ export function instructionLines({ name, chart, gauge }: Project): TextLine[] {
 export function InstructionsDialog({ onClose }: { onClose(): void }) {
   const project = useStore((s) => s.project)
   const { chart } = project
-  const { castOn, rows, glossary } = useMemo(() => writeInstructions(chart), [chart])
+  const { start, rows, glossary } = useMemo(() => writeInstructions(chart), [chart])
   const wrong = useMemo(() => validate(chart), [chart])
   const [copied, setCopied] = useState('')
   const copy = () =>
@@ -46,7 +53,7 @@ export function InstructionsDialog({ onClose }: { onClose(): void }) {
     <Dialog title="Istruzioni" onClose={onClose}>
       {wrong.length > 0 && (
         <p className="error">
-          Ferro {wrong[0]!.row + 1}: {wrong[0]!.message}
+          {rowTerms(chart).One} {wrong[0]!.row + 1}: {wrong[0]!.message}
         </p>
       )}
       <div className="actions">
@@ -57,10 +64,11 @@ export function InstructionsDialog({ onClose }: { onClose(): void }) {
       <p role="status" className="hint">
         {copied || NOTE}
       </p>
-      {isOdd(chart) && <p className="notice">{ODD}</p>}
+      {isOdd(chart) && <p className="notice">{odd(chart)}</p>}
       <p>
-        <strong>Avvia {castOn} maglie.</strong>
+        <strong>{start}</strong>
       </p>
+      {chart.craft && <p className="hint">{CROCHET_NOTE[chart.construction]}</p>}
       <ol className="instructions">
         {rows.map((r) => (
           <li key={r.row}>

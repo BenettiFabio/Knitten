@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { copyArea, mirrorArea, motifFromArea } from '../core/clip'
-import { fillRect, paintColor } from '../core/chart'
+import { fillRect, paintColor, plainOf, rowTerms } from '../core/chart'
 import { Icon } from '../ui/Icon'
 import { useSelectedArea, useStore } from './store'
 
@@ -17,7 +17,7 @@ export function SelectionPanel() {
   const hint = pasting
     ? 'Tocca lo schema dove vuoi incollare. Tocca di nuovo Incolla per finire.'
     : area
-      ? `Selezionati: ${area.width} × ${area.height} (maglie × ferri).`
+      ? `Selezionati: ${area.width} × ${area.height} (maglie × ${rowTerms(chart).many}).`
       : 'Trascina sullo schema per selezionare un’area.'
 
   if (naming && motif) {
@@ -78,7 +78,7 @@ export function SelectionPanel() {
             area &&
             edit((c) => {
               const [a, b] = [area, { row: area.row + area.height - 1, col: area.col + area.width - 1 }]
-              return paintColor(fillRect(c, a, b, 'k'), a, b, 0)
+              return paintColor(fillRect(c, a, b, plainOf(c)), a, b, 0)
             })
           }
         >

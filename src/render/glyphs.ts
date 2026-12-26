@@ -26,8 +26,12 @@ export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: numbe
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     // Plain knit stays light so the other stitches stand out.
-    if (s.id === 'k') ctx.globalAlpha = 0.38
+    if (s.id === 'k' || s.id === 'sc') ctx.globalAlpha = 0.38
     ctx.fillText(s.letter, (s.width * size) / 2, size * 0.54)
+  } else if (s.crochet) {
+    ctx.scale(size, size)
+    ctx.lineWidth = Math.max(1 / size, 0.07)
+    crochetSymbol(ctx, s)
   } else if (s.cable) {
     cableGlyph(ctx, s.cable, size, style)
   } else {
@@ -158,4 +162,92 @@ function cableGlyph(ctx: Ctx, c: NonNullable<Stitch['cable']>, size: number, sty
     else path(ctx, [x - size * 0.08, y - size * 0.03, x + size * 0.1, y - size * 0.03])
   }
   ctx.restore()
+}
+
+/** A post with its bar on top and one slash for every extra yarn over. Leans when the top is not over the foot. */
+function post(ctx: Ctx, foot: number, head: number, slashes: number, top = 0.16, bottom = 0.86) {
+  path(ctx, [foot, bottom, head, top], [head - 0.15, top, head + 0.15, top])
+  for (let i = 0; i < slashes; i++) {
+    const t = 0.42 + i * 0.17
+    const [x, y] = [head + (foot - head) * t, top + (bottom - top) * t]
+    path(ctx, [x - 0.12, y - 0.06, x + 0.12, y + 0.06])
+  }
+}
+
+const cross = (ctx: Ctx, x: number, y: number, r: number) => path(ctx, [x - r, y - r, x + r, y + r], [x + r, y - r, x - r, y + r])
+
+/** International crochet symbols. */
+function crochetSymbol(ctx: Ctx, s: Stitch) {
+  switch (s.id) {
+    case 'sc':
+      // The background stitch: present, but quieter than the others.
+      ctx.globalAlpha = 0.4
+      cross(ctx, 0.5, 0.5, 0.17)
+      return
+    case 'hdc':
+      return post(ctx, 0.5, 0.5, 0)
+    case 'dc':
+      return post(ctx, 0.5, 0.5, 1)
+    case 'tr':
+      return post(ctx, 0.5, 0.5, 2)
+    case 'sl':
+      return dot(ctx, 0.5, 0.5, 0.11)
+    case 'ch':
+      ctx.beginPath()
+      ctx.ellipse(0.5, 0.5, 0.28, 0.14, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      return
+    case 'vst':
+      post(ctx, 1.5, 0.7, 1)
+      post(ctx, 1.5, 2.3, 1)
+      ctx.beginPath()
+      ctx.ellipse(1.5, 0.2, 0.26, 0.11, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      return
+    case 'shell':
+      for (let i = 0; i < 5; i++) post(ctx, 2.5, 0.5 + i, 1, 0.16 + Math.abs(i - 2) * 0.09)
+      return
+    case 'scblo':
+    case 'scflo':
+      cross(ctx, 0.5, 0.42, 0.19)
+      ctx.beginPath()
+      if (s.id === 'scblo') ctx.arc(0.5, 0.95, 0.24, Math.PI * 1.15, Math.PI * 1.85)
+      else ctx.arc(0.5, 0.62, 0.24, Math.PI * 0.15, Math.PI * 0.85)
+      ctx.stroke()
+      return
+    case 'fpdc':
+    case 'bpdc': {
+      const side = s.id === 'fpdc' ? 1 : -1
+      post(ctx, 0.5, 0.5, 1, 0.14, 0.7)
+      ctx.beginPath()
+      ctx.arc(0.5 + side * 0.11, 0.72, 0.11, side > 0 ? Math.PI : 0, side > 0 ? Math.PI * 2.4 : Math.PI * 0.6 - Math.PI * 2, side < 0)
+      ctx.stroke()
+      return
+    }
+    case 'cbobble':
+      ctx.beginPath()
+      ctx.ellipse(0.5, 0.52, 0.24, 0.35, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      path(ctx, [0.5, 0.17, 0.5, 0.87], [0.35, 0.13, 0.65, 0.13])
+      return
+    case 'scinc':
+      cross(ctx, 0.27, 0.3, 0.13)
+      cross(ctx, 0.73, 0.3, 0.13)
+      path(ctx, [0.3, 0.5, 0.5, 0.84, 0.7, 0.5])
+      return
+    case 'sc2tog':
+      cross(ctx, 0.27, 0.7, 0.13)
+      cross(ctx, 0.73, 0.7, 0.13)
+      path(ctx, [0.3, 0.5, 0.5, 0.16, 0.7, 0.5])
+      return
+    case 'dcinc':
+      post(ctx, 0.5, 0.24, 1)
+      post(ctx, 0.5, 0.76, 1)
+      return
+    case 'dc2tog':
+      path(ctx, [0.2, 0.86, 0.5, 0.16, 0.8, 0.86], [0.35, 0.16, 0.65, 0.16], [0.24, 0.48, 0.46, 0.6], [0.54, 0.6, 0.76, 0.48])
+      return
+    default:
+      symbol(ctx, s, 'dash')
+  }
 }

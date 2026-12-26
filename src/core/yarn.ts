@@ -1,4 +1,5 @@
-import { chartWidth, colorAt, type Chart } from './chart'
+import { chartWidth, colorAt, headOf, type Chart } from './chart'
+import { stitch } from './stitches'
 import { cropChart } from './clip'
 import type { Gauge } from './gauge'
 
@@ -18,23 +19,33 @@ const FLOAT = 0.3
 /** Swatches, joins and tails. */
 const SPARE = 1.1
 
+/** Tall crochet stitches take more yarn; a chain takes little. */
+function appetite(cells: string[], col: number) {
+  const head = headOf(cells, col)
+  const { crochet } = stitch(cells[head]!)
+  if (!crochet) return 1
+  const look = crochet.fan?.[col - head] ?? crochet.look
+  return look === 'ch' ? 0.4 : look === 'bobble' ? 6 : crochet.height
+}
+
 /** How much of each yarn an average stitch of the pattern takes, 1 being a plain stitch. */
 export function yarnPerStitch(chart: Chart): number[] {
   const motif = chart.repeat ? cropChart(chart, chart.repeat) : chart
   const use = [0, ...(chart.accents ?? []).map(() => 0)]
-  let stitches = 0
+  // Knitted swatches are plain; a crocheted one is worked in the pattern itself, so that is the unit.
+  let whole = 0
   motif.rows.forEach((cells, row) => {
     const own = new Map<number, number>()
     cells.forEach((id, col) => {
       if (id === 'none') return
       const yarn = colorAt(motif, row, col)
-      own.set(yarn, (own.get(yarn) ?? 0) + 1)
+      own.set(yarn, (own.get(yarn) ?? 0) + appetite(cells, col))
     })
     const width = [...own.values()].reduce((a, b) => a + b, 0)
-    stitches += width
+    whole += width
     for (const [yarn, n] of own) use[yarn]! += n + (width - n) * FLOAT
   })
-  return use.map((v) => v / Math.max(1, stitches || chartWidth(motif)))
+  return use.map((v) => v / Math.max(1, whole || chartWidth(motif)))
 }
 
 export interface YarnNeed {
