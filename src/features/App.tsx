@@ -3,12 +3,13 @@ import { Icon } from '../ui/Icon'
 import { ChartCanvas } from './ChartCanvas'
 import { ExportDialog, LibraryDialog, ProjectsDialog, SettingsDialog } from './dialogs'
 import { FabricPane } from './FabricPane'
+import { GuideDialog } from './GuideDialog'
 import { MeasuresDialog } from './MeasuresDialog'
 import { Palette } from './Palette'
 import { WorkPanel } from './WorkPanel'
 import { autosave, useStore } from './store'
 
-const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog }
+const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog, guide: GuideDialog }
 
 export function App() {
   const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide, working, setWorking } = useStore()
@@ -49,6 +50,9 @@ export function App() {
         </button>
         <button className="icon-button" onClick={redo} disabled={!future.length} aria-label="Ripristina">
           <Icon name="redo" />
+        </button>
+        <button className="icon-button" onClick={() => setDialog('guide')} aria-label="Guida" title="Guida">
+          <Icon name="help" />
         </button>
         <nav aria-label="Menu">
           <button onClick={() => setDialog('library')}>

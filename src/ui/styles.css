@@ -160,6 +160,14 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .yarn-key i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--grid-strong); }
 .instructions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; line-height: 1.4; }
 .notice { padding: 10px 14px; background: var(--ground); font-weight: 700; }
+.guide { max-width: 680px; border-bottom: 1.5px solid var(--grid-strong); }
+.guide summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; font: 600 19px var(--display); list-style: none; }
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary .icon { transition: rotate 0.15s; }
+.guide[open] summary .icon { rotate: 45deg; }
+.guide > div { display: grid; gap: 10px; padding-bottom: 18px; }
+.guide :is(ul, ol) { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+@media (prefers-reduced-motion: reduce) { .guide summary .icon { transition: none; } }
 .measures { display: grid; gap: 28px; max-width: 680px; }
 .measures .stepper span { flex: 0 1 190px; line-height: 1.2; }
 .measures textarea { width: 100%; padding: 10px 12px; border: 2px solid var(--grid-strong); border-radius: 10px; background: var(--paper); resize: vertical; }

@@ -4,25 +4,112 @@
 
 Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funziona su telefono e computer, anche offline.
 
-- Griglia con diritto, rovescio, gettati, diminuzioni, aumenti e trecce
-- Tessuto disegnato in tempo reale
-- Disegno direttamente sul tessuto: fori, corde e trecce diventano simboli dello schema
-- Controllo delle maglie ferro per ferro
-- Jacquard fino a 12 fili, con figure da timbrare (gatti, ranocchie, topolini, lumaca, cuori, stelle)
-- Da una foto a uno schema jacquard: togli lo sfondo con un tocco, scegli maglie e colori. La foto resta sul dispositivo
-- Copia, incolla e specchia, anche tra progetti diversi; figure personali
-- Riquadro di ripetizione e avvisi sui fili lunghi del jacquard
-- 55 schemi pronti
-- Pensata per il telefono: un dito disegna, due dita spostano, schema a tutto schermo
-- Sei temi colore, chiari e scuri
-- Istruzioni scritte ferro per ferro, da copiare o stampare
-- Contaferri che ricorda il punto raggiunto
-- Dal campione alle misure: sciarpa, cappello o maglione in taglia, con le istruzioni
-- Stima della lana per ogni colore, pesando il campione
-- Esporta tutto: una copia di progetti e figure in un unico file
-- Download di immagine, PDF e ricetta `.knit.json` da riaprire su un altro dispositivo
+La guida qui sotto è la stessa che si apre nell'app con il pulsante **?** in alto. Le parole in grassetto sono i nomi dei pulsanti.
 
-I progetti restano sul dispositivo: nessun account e nessun server.
+<!-- guida: l'app mostra il testo da qui alla fine della guida -->
+
+## Per iniziare
+
+1. Apri **Schemi pronti** e scegline uno, oppure **Progetti** e poi **Nuovo schema**.
+2. Scegli un punto in basso e disegna sulla griglia: il tessuto si aggiorna da solo.
+3. Guarda la riga sotto la griglia: dice se i ferri tornano o dove c'è un errore.
+4. Tocca **Lavora** per seguire lo schema ferro per ferro, o **Scarica** per avere immagine e PDF.
+
+Non serve salvare: ci pensa l'app. Le frecce in alto annullano e ripristinano.
+
+## Muoversi nello schema
+
+- Un dito disegna. Due dita spostano e ingrandiscono.
+- Con un dito solo, o con il mouse, usa **Sposta**.
+- Il pulsante colorato con due frecce mostra lo schema a tutto schermo. Toccalo di nuovo per tornare ai menu.
+- Al computer: frecce per muoversi, Invio per disegnare, Canc per cancellare, Ctrl+Z per annullare.
+
+## Disegnare i punti
+
+- I punti sono divisi in **Base**, **Trina**, **Trecce** e **Altri**.
+- **Disegna** mette un punto alla volta, **Riempi** riempie un rettangolo, **Cancella** torna al diritto.
+- Ogni gettato aggiunge una maglia: per far tornare i conti serve una diminuzione. Se manca, l'app dice in quale ferro.
+- Lo schema si legge dal basso, con la maglia 1 a destra.
+- In **Imposta** cambi il numero di maglie e ferri, il lavoro in piano o in tondo, i simboli e il tema dell'app.
+
+## Disegnare sul tessuto
+
+Tocca **Tessuto** sopra la griglia: disegni sulla maglia e l'app scrive i simboli al posto tuo.
+
+- **Foro**: tocca per aprirlo, tocca di nuovo per chiuderlo.
+- **Corda**: trascina in su o in giù, gli incroci si calcolano da soli.
+- **Treccia a destra** e **Treccia a sinistra**: trascina in verticale.
+- Se un gesto non si può lavorare, il punto diventa rosso con la spiegazione.
+
+## Colori e jacquard
+
+- In **Colori** scegli il filo con cui disegnare. Puoi averne fino a 12.
+- Per cambiare la tinta di un filo, selezionalo e scegli dalla barra sotto il tessuto.
+- L'app avvisa se sul retro restano fili lunghi o se in un ferro ci sono più di due fili.
+
+## Figure da timbrare
+
+- In **Figure** trovi gatti, ranocchie, topolini, cuori e altro: scegline una e tocca lo schema.
+- **Specchia** la gira dall'altra parte.
+- Per creare la tua: **Seleziona**, trascina intorno al disegno, poi **Crea figura**.
+- **Scarica figura** la salva in un file, da mandare a qualcuno o aprire su un altro dispositivo.
+
+## Copiare e ripetere
+
+Tocca **Seleziona** e trascina su una parte dello schema. Poi puoi usare:
+
+- **Copia** e **Incolla**, anche in un altro progetto.
+- **Specchia** e **Svuota**.
+- **Segna ripetizione**, per indicare il motivo da ripetere. Le maglie fuori dal riquadro sono i bordi.
+
+## Da una foto
+
+La trovi in **Progetti** e in **Figure**, con **Da una foto**. La foto non lascia il dispositivo.
+
+1. Scegli una foto con un soggetto chiaro e inquadralo con **Inquadra** e **Ingrandisci**.
+2. **Togli sfondo**: tocca lo sfondo e sparisce. Se prende troppo, abbassa **Quanto sfondo prende**.
+3. **Rimetti** fa tornare le parti tolte per sbaglio.
+4. **Prendi colore** conserva un colore che non vuoi perdere, come gli occhi.
+5. Scegli maglie e colori, poi **Crea un nuovo schema** o **Aggiungi a quello aperto**.
+
+## Misure, taglie e lana
+
+Tutto parte dal campione: lavora un quadrato di prova e conta maglie e ferri in 10 cm.
+
+1. Apri **Misure** e tocca **Inserisci il campione**.
+2. Scegli **Sciarpa o coperta**, **Cappello** o **Maglione**, poi una taglia o le tue misure.
+3. L'app scrive quante maglie avviare e come fare ogni pezzo.
+4. Con **Inserisci il peso** e una bilancia da cucina stima i gomitoli per ogni colore.
+
+Taglie e lana sono indicative: controlla sempre prima di iniziare un capo intero. In **Note** puoi scrivere ferri usati, marca della lana e altro.
+
+## Lavorare con il contaferri
+
+- **Lavora** mostra un ferro per volta, con le istruzioni scritte.
+- Tocca **Ferro fatto** a ogni ferro, **Indietro** se hai sbagliato. L'app ricorda il punto raggiunto, anche se la chiudi.
+- **Tutte le istruzioni** apre il testo completo, con la spiegazione dei punti.
+- **Azzera** ricomincia dal primo ferro.
+
+## Scaricare e stampare
+
+- **Scarica immagine**: tessuto, schema e legenda.
+- **Scarica PDF**: lo stesso foglio in A4, con le istruzioni e quello che hai messo in Misure.
+- **Scarica ricetta**: il file per continuare su un altro dispositivo. Si apre da **Progetti**, **Apri un file**.
+
+## Non perdere i progetti
+
+I progetti restano solo sul dispositivo: se cancelli i dati del browser spariscono.
+
+- Ogni tanto usa **Progetti**, **Esporta tutto** e conserva il file.
+- Per ritrovarli, anche su un altro telefono: **Progetti**, **Apri un file**.
+
+## Installare e aggiornare
+
+- Su Android, dal menu di Chrome scegli "Installa app" o "Aggiungi a schermata Home". Su iPhone, da Safari tocca Condividi e poi "Aggiungi alla schermata Home".
+- Dopo la prima apertura funziona anche senza internet.
+- Si aggiorna da sola: se manca una novità, chiudila del tutto e riaprila un paio di volte.
+
+<!-- fine guida -->
 
 ## Sviluppo
 

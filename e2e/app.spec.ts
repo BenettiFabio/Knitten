@@ -156,6 +156,18 @@ test('a phone short of memory still gets a smaller image', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/png$/)
 })
 
+test('the guide opens from the question mark, one topic at a time', async ({ page }) => {
+  await button(page, 'Guida').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Il tessuto si aggiorna da solo', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('fa tornare le parti tolte')).toBeHidden()
+  await dialog.getByText('Da una foto', { exact: true }).first().click()
+  await expect(dialog.getByText('fa tornare le parti tolte')).toBeVisible()
+  expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+  await expect(dialog).not.toContainText('**')
+  await expect(dialog).not.toContainText('npm')
+})
+
 test('nothing is wider than the screen', async ({ page }) => {
   for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Scarica']) {
     if (name) await button(page, name).click()

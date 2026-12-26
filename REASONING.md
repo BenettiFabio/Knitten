@@ -195,3 +195,8 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 **Ripetizioni:** se con meno di 2 cm di differenza ci sta un numero intero di motivi si arrotonda, altrimenti si centra il motivo.
 **Misure proposte:** indicative e scritte da noi, non prese da una tabella ufficiale.
 **Dove:** nella finestra Misure, insieme a campione, lana e note, che prima stava in Imposta. Nella ricetta sono campi facoltativi: `schemaVersion` non cambia.
+
+## D37. Una sola guida (2026-12-26)
+
+**Scelta:** il testo sta nel `README.md`, tra due segnaposto, e l'app lo include quando viene compilata. Un test controlla che ogni pulsante citato in grassetto esista ancora.
+**Perché:** due guide separate finirebbero per dire cose diverse.

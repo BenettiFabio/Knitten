@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.6.0 alla destinataria. L'uncinetto aspetta.**
+**Adesso: far provare la v1.6.1 alla destinataria. L'uncinetto aspetta.**
 
 ## Da fare con Fabio
 
@@ -113,6 +113,10 @@ Dalle prime prove di Fabio sul telefono.
 - [x] Sciarpa o coperta, cappello, maglione a spalla scesa: maglie, ferri, diminuzioni, sagome
 - [x] Nel PDF e nella ricetta
 - [ ] Far controllare istruzioni e misure proposte a chi lavora a maglia, prima di farci un capo intero
+
+## v1.6.1 Guida: fatta
+
+- [x] Guida a tutte le funzioni, su GitHub e nell'app con il pulsante ?
 
 ## v1.7 Condividere con un link
 
