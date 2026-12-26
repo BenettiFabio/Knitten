@@ -4,6 +4,17 @@ Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove va
 
 **Adesso: far provare la v2.0.0 alla destinataria.**
 
+## Ripartire da qui
+
+Pubblicata la v2.0.0, controlli verdi, nessun lavoro lasciato a metà. Restano solo prove e verifiche:
+
+1. **Fabio, sul telefono:** link e QR verso il PC, download di immagine e PDF, installazione, barra dei colori sopra il tessuto, una foto vera.
+2. **La destinataria:** uso libero; nomi e spiegazioni dei punti, schemi pronti, istruzioni, misure dei capi (calze e scialle compresi), stima della lana.
+3. **Chi lavora a uncinetto:** punti, catenelle di salita, rilievi sulle righe di ritorno (`docs/CROCHET.md`).
+4. **Poi:** correzioni, e quando è stabile passaggio al GitHub della destinataria (Esporta tutto dal sito vecchio, Apri un file sul nuovo).
+
+Le prossime funzioni possibili sono in fondo, in "Idee".
+
 ## Da fare con Fabio
 
 - [x] Creare il repository: https://github.com/BenettiFabio/Knitten
