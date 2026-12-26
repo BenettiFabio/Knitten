@@ -57,6 +57,19 @@ describe('validation', () => {
   })
 })
 
+describe('motifs', () => {
+  it('are whole rectangles without empty edges', () => {
+    expect(new Set(MOTIFS.map((m) => m.id)).size).toBe(MOTIFS.length)
+    expect(new Set(MOTIFS.map((m) => m.name)).size).toBe(MOTIFS.length)
+    for (const { id, art, yarns = [], group } of MOTIFS) {
+      expect(group, id).toBeDefined()
+      expect(new Set(art.map((r) => r.length)).size, id).toBe(1)
+      expect(new Set(art.join('').replaceAll('.', '')).size, id).toBe(yarns.length || 1)
+      expect([art[0], art.at(-1)].every((r) => /[^.]/.test(r!)), id).toBe(true)
+    }
+  })
+})
+
 describe('library', () => {
   it.each(LIBRARY.map((p) => [p.name, p] as const))('%s is workable and repeats', (_, p) => {
     const w = chartWidth(p.chart)

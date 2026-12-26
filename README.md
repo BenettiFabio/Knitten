@@ -62,7 +62,8 @@ Tocca **Tessuto** sopra la griglia: disegni sulla maglia e l'app scrive i simbol
 
 ## Figure da timbrare
 
-- In **Figure** trovi gatti, ranocchie, topolini, cuori e altro: scegline una e tocca lo schema.
+- In **Figure** trovi gatti, coniglietti, renne, fiori, fiocchi di neve e altro: scegline una e tocca lo schema.
+- **Mici**, **Animali**, **Natura** e **Altre** restringono la scelta. **Tutte** le mostra insieme, comprese le tue.
 - **Specchia** la gira dall'altra parte.
 - Per creare la tua: **Seleziona**, trascina intorno al disegno, poi **Crea figura**.
 - **Scarica figura** la salva in un file, da mandare a qualcuno o aprire su un altro dispositivo.

@@ -57,6 +57,9 @@ export const STITCHES: Stitch[] = [
   st('ptbl', 'Rovescio ritorto', 'Rr', 'base', 1, 1, { purl: true }),
   st('slwyb', 'Passata, filo dietro', 'Pd', 'base', 1, 1),
   st('slwyf', 'Passata, filo davanti', 'Pf', 'base', 1, 1),
+  st('k1w2', 'Maglia allungata', 'Dl', 'base', 1, 1),
+  st('k1b', 'Diritto nella maglia sotto', 'Ds', 'base', 1, 1),
+  st('bead', 'Maglia con perlina', 'Pe', 'base', 1, 1),
   st('bobble', 'Nocciolina', 'N', 'base', 1, 1),
   st('none', 'Nessuna maglia', '', 'base', 0, 0),
 
@@ -72,6 +75,8 @@ export const STITCHES: Stitch[] = [
   st('p3tog', '3 insieme a rovescio (destra)', '3R', 'shape', 3, 1, { lean: 'right', purl: true }),
   st('sssp', '3 insieme a rovescio (sinistra)', 'A3r', 'shape', 3, 1, { lean: 'left', purl: true }),
   st('k1fb', 'Aumento davanti e dietro', '+1', 'shape', 1, 2),
+  st('p1fb', 'Aumento davanti e dietro a rovescio', '+1r', 'shape', 1, 2, { purl: true }),
+  st('kyok', 'Aumento doppio, da 1 maglia a 3', '+2', 'shape', 1, 3),
   st('m1r', 'Aumento intercalare destro', '+d', 'shape', 0, 1, { lean: 'right' }),
   st('m1l', 'Aumento intercalare sinistro', '+s', 'shape', 0, 1, { lean: 'left' }),
   st('m1p', 'Aumento intercalare a rovescio', '+r', 'shape', 0, 1, { purl: true }),
@@ -81,6 +86,8 @@ export const STITCHES: Stitch[] = [
       [1, 1],
       [2, 1],
       [2, 2],
+      [3, 1],
+      [3, 3],
     ] as const
   ).flatMap(([f, b]) => [
     cable(f, b, 'right', false),
@@ -88,8 +95,8 @@ export const STITCHES: Stitch[] = [
     cable(f, b, 'right', true),
     cable(f, b, 'left', true),
   ]),
-  cable(3, 3, 'right', false),
-  cable(3, 3, 'left', false),
+  cable(4, 4, 'right', false),
+  cable(4, 4, 'left', false),
 ]
 
 const HEIGHTS: Record<Look, [height: number, turn: number]> = {

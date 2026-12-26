@@ -16,9 +16,10 @@ I nomi italiani sono proposte per l'interfaccia, da far rivedere alla destinatar
 | p1 tbl     | Rovescio ritorto              | k1 tbl       | 1      | 1    | sì  |
 | sl wyb     | Passata, filo dietro          | sl wyf       | 1      | 1    | sì  |
 | sl wyf     | Passata, filo davanti         | sl wyb       | 1      | 1    | sì  |
-| k1 wrap x2 | Maglia allungata, filo doppio |              | 1      | 1    |     |
+| k1 wrap x2 | Maglia allungata, filo doppio | p1 wrap x2   | 1      | 1    | sì  |
+| k1b \*     | Diritto nella maglia sotto    | p1b          | 1      | 1    | sì  |
 | bobble     | Nocciolina                    |              | 1      | 1    | sì  |
-| bead \*    | Perlina                       |              | 1      | 1    |     |
+| bead \*    | Perlina                       | bead         | 1      | 1    | sì  |
 | no stitch  | Nessuna maglia                |              | 0      | 0    | sì  |
 
 ## Diminuzioni
@@ -42,10 +43,12 @@ I nomi italiani sono proposte per l'interfaccia, da far rivedere alla destinatar
 | Sigla                      | Nome italiano                        | Prende      | Crea        | v1  |
 | -------------------------- | ------------------------------------ | ----------- | ----------- | --- |
 | k1fb                       | Diritto davanti e dietro             | 1           | 2           | sì  |
+| p1fb \*                    | Rovescio davanti e dietro            | 1           | 2           | sì  |
+| k1-yo-k1 (1-to-3)          | Aumento doppio                       | 1           | 3           | sì  |
 | M1R, M1L                   | Aumento intercalare destro, sinistro | 0           | 1           | sì  |
 | M1 purlwise                | Aumento intercalare a rovescio       | 0           | 1           | sì  |
 | lifted inc R, L            | Aumento sollevato destro, sinistro   | da definire | da definire |     |
-| inc 1-to-3, 1-to-4, 1-to-5 | Da 1 maglia 3, 4, 5                  | 1           | 3, 4, 5     |     |
+| inc 1-to-4, 1-to-5         | Da 1 maglia 4, 5                     | 1           | 4, 5        |     |
 
 Per gli aumenti sollevati va deciso se il simbolo comprende la maglia di base.
 
@@ -62,8 +65,10 @@ Nome `A/B` più direzione. Le maglie totali non cambiano.
 | 2     | 1/1 RC, LC, RPC, LPC | sì  |
 | 3     | 2/1 RC, LC, RPC, LPC | sì  |
 | 4     | 2/2 RC, LC, RPC, LPC | sì  |
+| 4 \*  | 3/1 RC, LC, RPC, LPC | sì  |
 | 5     | 2/1/2 RPC, LPC       |     |
-| 6 \*  | 3/3 RC, LC           | sì  |
+| 6 \*  | 3/3 RC, LC, RPC, LPC | sì  |
+| 8 \*  | 4/4 RC, LC           | sì  |
 
 Il motore deve generare gli incroci da parametri (corda davanti, corda dietro, direzione, rovescio), non da un elenco fisso. In piano gli incroci si lavorano di norma sui ferri diritti: segnalare quelli sui ferri di ritorno.
 
@@ -132,6 +137,8 @@ Selezione editoriale di classici: nessuna fonte trovata li classifica per popola
 Jacquard inclusi dalla v0.2, disegnati per l'app: gattini, musetti e zampette, cuori, stella nordica, abeti, zigzag a tre colori. Dalla v0.3 anche cuori in fila e onde a due fili.
 
 Dalla v1.3 anche: coste spezzate e diagonali; zigzag, triangoli, cuori e zampette a rilievo; traliccio, ferro di cavallo, foglie, tralcio e coste traforati; onda grande, treccina, OXO e gufetti; jacquard con ranocchie, topolini, lumache, pesciolini, pied de poule e scacchi. Ricostruiti a memoria dalle strutture classiche: i test ne controllano conteggio e ripetizione, non la fedeltà a una fonte. Le foglie traforate sono una versione dell'app, da ferro di cavallo sfalsato.
+
+Dalla v2.1 anche: coste 3/3, coste sfalsate ([mistake rib](https://www.edieeckman.com/2017/09/26/tip-tuesday-mistake-stitch-rib/)), mezza costa inglese (variante con la maglia sotto sul diritto, come su [Knitty](https://knitty.com/ISSUEdf23/PATTlinger/TEMPLATEpattern.html)), rasata con righe a rovescio, punto andaluso, punto lino, punto tallone, trecce 4/4. Andaluso, lino e tallone sono a memoria: da confrontare con una fonte. Per il quarto ferro dell'andaluso le fonti non concordano; qui è a rovescio.
 
 Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) usa due colori per ferro. I passaggi lunghi vanno fermati sul retro; per grandi zone di colore si usa l'intarsio. L'app segnala i passaggi oltre 5 maglie e i ferri con più di due fili, senza bloccare.
 

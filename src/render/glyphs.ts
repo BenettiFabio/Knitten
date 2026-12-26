@@ -3,7 +3,7 @@ import type { Stitch } from '../core/stitches'
 type Ctx = CanvasRenderingContext2D
 export type SymbolStyle = 'dash' | 'dot' | 'letters'
 
-const PLAIN_ID: Record<string, string> = { p2tog: 'k2tog', ssp: 'ssk', p3tog: 'k3tog', sssp: 'sk2p', ptbl: 'ktbl', m1p: 'm1' }
+const PLAIN_ID: Record<string, string> = { p2tog: 'k2tog', ssp: 'ssk', p3tog: 'k3tog', sssp: 'sk2p', ptbl: 'ktbl', m1p: 'm1', p1fb: 'k1fb' }
 
 /** Draws the symbol of a stitch in a box of width*size by size, with the current colour. */
 export function drawGlyph(ctx: Ctx, s: Stitch, x: number, y: number, size: number, ink: string, style: SymbolStyle, fontFamily: string) {
@@ -97,6 +97,31 @@ function symbol(ctx: Ctx, s: Stitch, style: SymbolStyle) {
       break
     case 'slwyf':
       path(ctx, [0.26, 0.24, 0.5, 0.76, 0.74, 0.24], [0.24, 0.48, 0.76, 0.48])
+      break
+    case 'k1w2':
+      // One tall loop, with the two turns of yarn across it.
+      ctx.beginPath()
+      ctx.ellipse(0.5, 0.5, 0.17, 0.34, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      path(ctx, [0.2, 0.42, 0.8, 0.42], [0.2, 0.58, 0.8, 0.58])
+      break
+    case 'k1b':
+      ctx.beginPath()
+      ctx.moveTo(0.28, 0.82)
+      ctx.lineTo(0.28, 0.42)
+      ctx.arc(0.5, 0.42, 0.22, Math.PI, 0)
+      ctx.lineTo(0.72, 0.82)
+      ctx.stroke()
+      break
+    case 'bead':
+      ctx.beginPath()
+      for (const [x, y] of [[0.5, 0.2], [0.76, 0.5], [0.5, 0.8], [0.24, 0.5]] as const) ctx.lineTo(x, y)
+      ctx.closePath()
+      ctx.fill()
+      return
+    case 'kyok':
+      path(ctx, [0.22, 0.32, 0.5, 0.82, 0.78, 0.32], [0.5, 0.82, 0.5, 0.38])
+      ring(ctx, 0.5, 0.26, 0.11)
       break
     case 'bobble':
       dot(ctx, 0.5, 0.5, 0.3)

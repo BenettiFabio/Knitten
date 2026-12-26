@@ -162,6 +162,11 @@ Dalle prime prove di Fabio sul telefono.
 - [x] "Retro": il lavoro girato con i fili sospesi, in giallo quelli oltre 5 maglie
 - [ ] Far controllare il retro a chi lavora jacquard
 
+## Altri punti e figure: fatta
+
+- [x] 13 punti nuovi ai ferri, 9 schemi base, 18 figure divise per tipo
+- [ ] Far controllare nomi, spiegazioni e schemi nuovi a chi lavora a maglia
+
 ## Idee
 
 - Uncinetto: granny square e centrini, cappelli e amigurumi (servono schemi rotondi, non a griglia)

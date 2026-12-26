@@ -35,6 +35,18 @@ function hole(ctx: Ctx, y: Yarn, w: number, h: number, x: number, bottom: number
   strand(ctx, y, w, w * 0.17, [x - w * 0.44, bottom - h * 0.72, x, bottom - h * 1.24, x + w * 0.44, bottom - h * 0.72], true)
 }
 
+function bead(ctx: Ctx, w: number, h: number, x: number, bottom: number) {
+  const [cy, r] = [bottom - h * 0.45, w * 0.24]
+  const g = ctx.createRadialGradient(x - r * 0.4, cy - r * 0.5, r * 0.1, x, cy, r * 1.2)
+  g.addColorStop(0, '#ffffff')
+  g.addColorStop(0.5, '#cfd4dc')
+  g.addColorStop(1, '#5d6470')
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.ellipse(x, cy, r, r * 1.15, 0, 0, Math.PI * 2)
+  ctx.fill()
+}
+
 function bobble(ctx: Ctx, y: Yarn, w: number, h: number, x: number, bottom: number) {
   const r = w * 0.62
   const cy = bottom - h * 0.5
@@ -48,6 +60,9 @@ function bobble(ctx: Ctx, y: Yarn, w: number, h: number, x: number, bottom: numb
   ctx.fill()
   for (const dx of [-0.28, 0.28]) knitV(ctx, y, w * 0.55, h * 0.55, x + dx * w, x + dx * w, cy + h * 0.32)
 }
+
+/** Stitches that reach down over the row below, in rows. */
+const TALL: Record<string, number> = { slwyb: 0.45, slwyf: 0.45, k1w2: 0.6, k1b: 0.95 }
 
 /** `dx` moves the stitch to a neighbouring repeat, `bottom` is the lower edge of its row. */
 function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[], dx: number, bottom: number) {
@@ -76,11 +91,12 @@ function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[
   l.parents.forEach((p, i) => {
     knitV(ctx, y, w, h, parentX(p), x, bottom, {
       twisted: id === 'ktbl',
-      tall: id.startsWith('sl') ? 0.45 : 0,
+      tall: TALL[id] ?? 0,
       dim: i < last,
       narrow: last ? 0.92 : 1,
     })
   })
+  if (id === 'bead') bead(ctx, w, h, x, bottom)
   if (id === 'slwyf' || id === 'k1fb') {
     const reach = id === 'slwyf' ? 0.5 : 0.24
     strand(ctx, y, w, w * 0.16, [x - w * reach, bottom - h * 0.35, x, bottom - h * 0.2, x + w * reach, bottom - h * 0.35])
@@ -100,8 +116,8 @@ function turned({ rows, width }: Fabric): Fabric {
         x: width - l.x,
         purl: !l.purl,
         layer: l.stitch.cable ? (l.layer ? 0 : 1) : l.layer,
-        // Bobbles stick out on the other side.
-        stitch: l.stitch.id === 'bobble' ? stitch('k') : l.stitch,
+        // Bobbles and beads are on the other side.
+        stitch: l.stitch.id === 'bobble' || l.stitch.id === 'bead' ? stitch('k') : l.stitch,
       })),
     ),
   }
@@ -204,7 +220,7 @@ export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string,
   if (back) drawFloats(ctx, chart, yarns, w, side, back.repeats)
 }
 
-const rank = (l: Loop) => (l.stitch.id === 'yo' ? 0 : l.stitch.id === 'bobble' ? 4 : l.purl ? 1 : l.layer ? 3 : 2)
+const rank = (l: Loop) => (l.stitch.id === 'yo' ? 0 : l.stitch.id === 'bobble' || l.stitch.id === 'bead' ? 4 : l.purl ? 1 : l.layer ? 3 : 2)
 
 /** Renders one repeat to its own canvas, keeping it within what phones can allocate. */
 export function fabricTile(chart: Chart, w: number, color: string, back?: BackView): HTMLCanvasElement {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { COLOR_LIMIT, craftOf } from '../core/chart'
-import { MOTIFS, yarnLetter, type Motif } from '../core/motifs'
+import { MOTIFS, yarnLetter, type Motif, type MotifGroup } from '../core/motifs'
 import type { Shape } from '../core/shapes'
 import { stitch, stitchesOf, type Category, type Stitch } from '../core/stitches'
 import { FONT } from '../render/chart'
@@ -47,7 +47,8 @@ function Glyph({ s }: { s: Stitch }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const theme = useChartTheme()
   const style = useStore((st) => st.style)
-  const size = s.width > 3 ? 22 : 28
+  // Very wide cables shrink to the room of a 3/3.
+  const size = s.width > 3 ? Math.min(22, 132 / s.width) : 28
   useEffect(() => {
     const { ctx } = prepareCanvas(ref.current!, s.width * size + 2, size + 2)
     ctx.translate(1, 1)
@@ -99,7 +100,15 @@ function Yarns() {
   )
 }
 
-function Motifs() {
+const MOTIF_GROUPS: { id: MotifGroup | 'all'; label: string }[] = [
+  { id: 'all', label: 'Tutte' },
+  { id: 'cats', label: 'Mici' },
+  { id: 'animals', label: 'Animali' },
+  { id: 'nature', label: 'Natura' },
+  { id: 'other', label: 'Altre' },
+]
+
+function Motifs({ group }: { group: MotifGroup | 'all' }) {
   const { motifId, pickMotif, mirrored, toggleMirrored, tool, ownMotifs, removeMotif } = useStore()
   const [photo, setPhoto] = useState(false)
   const own = ownMotifs.find((m) => m.id === motifId)
@@ -128,7 +137,7 @@ function Motifs() {
         <span>Da una foto</span>
       </button>
       {photo && <PhotoDialog onClose={() => setPhoto(false)} />}
-      {[...ownMotifs, ...MOTIFS].map((m) => (
+      {[...(group === 'all' ? ownMotifs : []), ...MOTIFS.filter((m) => group === 'all' || m.group === group)].map((m) => (
         <button key={m.id} className="stitch" aria-pressed={motifId === m.id && tool === 'draw'} onClick={() => pickMotif(m.id)}>
           <MotifPreview motif={m} mirrored={mirrored} />
           <span>{m.name}</span>
@@ -151,12 +160,22 @@ function Choices({ category }: { category: Category }) {
   const motif = useStore(activeMotif)
   const hint = mode === 'shape' ? SHAPES.find((s) => s.id === shape)!.hint : mode === 'stitch' ? null : mode === 'motif' && motif.yarns ? HINTS.ownYarns : HINTS[mode]
   const relief = mode === 'stitch' || mode === 'shape'
+  const [group, setGroup] = useState<MotifGroup | 'all'>('all')
   return (
     <>
       {hint && <p className="palette-hint">{hint}</p>}
+      {mode === 'motif' && (
+        <div className="motif-groups" role="group" aria-label="Tipo di figura">
+          {MOTIF_GROUPS.map((g) => (
+            <button key={g.id} aria-pressed={group === g.id} onClick={() => setGroup(g.id)}>
+              {g.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="stitches" role="group" aria-label={{ stitch: 'Punti', shape: 'Punti', color: 'Fili', motif: 'Figure' }[mode]}>
         {mode === 'color' && <Yarns />}
-        {mode === 'motif' && <Motifs />}
+        {mode === 'motif' && <Motifs group={group} />}
         {relief && stitchesOf(craft).filter((s) => (onFabric ? FABRIC_STITCHES.includes(s.id) : s.category === category)).map((s) => (
           <button
             key={s.id}

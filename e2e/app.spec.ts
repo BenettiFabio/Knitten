@@ -11,6 +11,8 @@ async function menu(page: Page, name: string) {
     await page.getByRole('dialog', { name: 'Menu' }).getByText(name, { exact: true }).click()
   } else await button(page, name).click()
 }
+/** A busy computer can take longer to start the app than an expectation waits. */
+const isReady = (page: Page) => page.locator('[data-ready=true]').waitFor({ timeout: 20_000 })
 const grid = (page: Page) => page.getByRole('application')
 const status = (page: Page) => page.locator('.status p')
 
@@ -266,6 +268,7 @@ test('a link moves the work to another device and back', async ({ page, browser 
   const context = await browser.newContext({ locale: 'it-IT' })
   const other = await context.newPage()
   await other.goto(link)
+  await isReady(other)
   await expect(other.getByRole('dialog')).toContainText('Gattini')
   expect(new URL(other.url()).hash).toBe('')
   await button(other, 'Aggiungi ai miei progetti').click()
@@ -302,6 +305,7 @@ test('a link for others starts from the beginning, a broken one is explained', a
   const context = await browser.newContext({ locale: 'it-IT' })
   const other = await context.newPage()
   await other.goto(link.slice(0, -30))
+  await isReady(other)
   await expect(other.getByRole('alert')).toContainText('incompleto')
   await button(other, 'Chiudi').click()
   await other.evaluate((address) => void (location.hash = new URL(address).hash), link)
@@ -470,6 +474,24 @@ test('a drawing moves with its area, by keys or dragging, and undo puts it back'
   await grid(page).focus()
   await page.keyboard.press('ArrowUp')
   expect(await purls()).toEqual([[0, 17], [1, 19]])
+})
+
+test('motifs are found by kind, and the new stitches reach the instructions', async ({ page }) => {
+  await newChart(page)
+  await button(page, 'Figure').click()
+  await button(page, 'Animali').click()
+  await expect(button(page, 'Gatto seduto')).toBeHidden()
+  await button(page, 'Renna').click()
+  await expect(button(page, 'Renna')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Tutte').click()
+  await expect(button(page, 'Gatto seduto')).toHaveCount(1)
+  await button(page, 'Altri').click()
+  await button(page, 'Aumento doppio, da 1 maglia a 3').click()
+  await goToCorner(page)
+  await page.keyboard.press('Enter')
+  await expect(status(page)).toContainText('Ferro 2.')
+  await menu(page, 'Lavora')
+  await expect(page.getByText('aumento doppio (diritto, gettato, diritto)').first()).toBeVisible()
 })
 
 test('an own motif is kept, and the repeat frame reaches the recipe', async ({ page }) => {

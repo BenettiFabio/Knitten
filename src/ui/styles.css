@@ -130,6 +130,9 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .name-motif { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; font-weight: 700; }
 .name-motif input { flex: 1 1 140px; height: 48px; padding: 0 12px; border: 2px solid var(--grid-strong); border-radius: 10px; background: var(--paper); }
 .name-motif label { width: 100%; }
+.motif-groups { display: flex; justify-content: space-between; padding: 0 8px; }
+.motif-groups button { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.motif-groups button[aria-pressed='true'] { color: var(--ink); text-decoration: underline 3px var(--accent); text-underline-offset: 6px; }
 .motif { width: 46px; height: 40px; flex: none; fill: var(--ink); }
 .stitches { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px 2px; }
 .stitch { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; width: 104px; padding: 6px 4px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.15; }

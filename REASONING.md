@@ -245,3 +245,8 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 **Scelte di Fabio:** lavoro girato (destra e sinistra scambiate), fili liberi con quelli oltre 5 maglie evidenziati, ogni filo solo dalla prima all'ultima maglia del suo colore, solo a schermo.
 **Con "Ripeti motivo"** i fili arrivano alla ripetizione accanto: si possono vedere fili lunghi che l'avviso sotto lo schema non conta, perché guarda un pezzo solo.
 **Semplificazione:** niente fili fermati, code o passaggi in verticale tra un ferro e l'altro. A uncinetto non c'è: i fili restano dentro le maglie.
+
+## D46. Quali punti aggiungere (2026-12-26)
+
+**Scelta:** solo punti che stanno in una cella o in un incrocio e si spiegano da entrambi i lati. **Esclusi:** nupp, brioche, ferri accorciati (servono più ferri o un altro modello); 4 e 5 in 1, rari. **Compatibilità:** una ricetta con i punti nuovi non si apre in una versione vecchia, che lo dice.
+**Figure:** disegnate da noi. Con 36 la striscia era troppo lunga: si filtrano per tipo, e "Tutte" comprende quelle personali.
