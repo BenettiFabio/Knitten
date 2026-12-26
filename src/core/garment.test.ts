@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createChart, paintColor } from './chart'
-import { defaultPlan, garment, GARMENTS, stitchesIn, type GarmentKind } from './garment'
+import { defaultPlan, garment, GARMENTS, stitchesIn, turnHeel, type GarmentKind } from './garment'
 import { LIBRARY } from './library'
 import { DEFAULT_SWATCH, yarnNeeded, yarnPerStitch } from './yarn'
 
@@ -15,7 +15,8 @@ describe('garments', () => {
       for (const construction of ['flat', 'round'] as const) {
         for (const kind of Object.keys(GARMENTS) as GarmentKind[]) {
           for (const { sizes } of GARMENTS[kind].presets) {
-            for (const g of [gauge, { stitches: 12, rows: 16 }, { stitches: 30, rows: 42 }]) {
+            // Nobody makes socks with chunky yarn.
+            for (const g of [gauge, ...(kind === 'socks' ? [] : [{ stitches: 12, rows: 16 }]), { stitches: 30, rows: 42 }]) {
               const made = garment({ ...flat, construction }, g, { kind, sizes })
               expect(made.problem, `${id} ${kind}`).toBeUndefined()
               for (const p of made.pieces) {
@@ -70,6 +71,34 @@ describe('garments', () => {
     expect(numbers(arm, /arrivi a (\d+)/g)[0]).toBe(cuff! + pairs * 2)
     expect(sleeve!.width).toBeCloseTo(plan.sizes.armhole! * 2, 0)
     expect(back!.width / 2 + sleeve!.height).toBeCloseTo(plan.sizes.reach!, 0)
+  })
+
+  it('turns the heel like the usual tables', () => {
+    // Known values for flaps of 24, 28, 30, 32 and 36 stitches.
+    expect([24, 28, 30, 32, 36].map((n) => turnHeel(n).stitches)).toEqual([14, 16, 18, 18, 20])
+  })
+
+  it('a sock gets back to its stitches after the heel', () => {
+    const made = garment({ ...plain, construction: 'round' }, { stitches: 30, rows: 42 }, defaultPlan('socks'))
+    const text = steps(made)
+    const [n] = numbers(text, /Avvia (\d+)/g)
+    expect(n! % 4).toBe(0)
+    const [side] = numbers(text, /Riprendi (\d+)/g)
+    const [wide] = numbers(text, /ora sono (\d+)/g)
+    expect(turnHeel(n! / 2).stitches + side! * 2 + n! / 2).toBe(wide)
+    expect(wide! - 2 * numbers(text, /Fallo (\d+)/g)[0]!).toBe(n)
+    const [slow, fast] = [numbers(text, /in tutto (\d+)/g)[0]!, numbers(text, /ogni giro, (\d+)/g)[0]!]
+    expect(n! - 4 * (slow + fast)).toBe(numbers(text, /restano (\d+)/g).at(-1))
+  })
+
+  it('a shawl grows by four stitches every other row', () => {
+    const made = garment(plain, gauge, defaultPlan('shawl'))
+    const [before] = numbers(steps(made), /hai (\d+)/g)
+    const [rows] = numbers(steps(made), /fino a (\d+) ferri/g)
+    const [border] = numbers(steps(made), /altri (\d+) ferri/g)
+    expect(before).toBe(7 + 2 * rows!)
+    expect(numbers(steps(made), /Arrivi a (\d+)/g)).toEqual([7 + 2 * (rows! + border!)])
+    expect(made.pieces[0]!.width).toBeCloseTo(160, -1)
   })
 
   it('explains impossible measures', () => {

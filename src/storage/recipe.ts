@@ -42,6 +42,9 @@ const hex = z.string().regex(/^#[0-9a-f]{6}$/i)
 
 const perTen = z.number().min(1).max(GAUGE_LIMIT)
 
+const count = z.number().int().min(0)
+export const progressSchema = z.object({ row: count, times: count.min(1), done: count })
+
 const size = z.number().min(1).max(999)
 
 const recipeSchema = z.object({

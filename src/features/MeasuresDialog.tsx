@@ -5,7 +5,6 @@ import { DEFAULT_SWATCH, yarnNeeded, type YarnNeed } from '../core/yarn'
 import type { TextLine } from '../storage/files'
 import type { Project } from '../storage/recipe'
 import { Dialog } from '../ui/Dialog'
-import { Choice } from './Choice'
 import { Stepper } from './Stepper'
 import { useStore } from './store'
 
@@ -17,12 +16,15 @@ const needText = ({ grams, balls }: YarnNeed, ball: number) =>
   grams <= 5 ? 'basta un avanzo, meno di 5 g' : `circa ${grams} g, ${balls === 1 ? '1 gomitolo' : `${balls} gomitoli`} da ${ball} g`
 const sizeText = (p: Piece) => `${cm(p.width)} × ${cm(p.height)}`
 
+/** Shown until the person has knitted a swatch: common, but no substitute for it. */
+const TYPICAL: Gauge = { stitches: 22, rows: 30 }
+
 /** Measures, yarn and notes as plain lines, for the PDF. Only what the person has set up. */
 export function measureLines({ chart, gauge, plan, yarn, notes }: Project): TextLine[] {
   const made = gauge && plan && garment(chart, gauge, plan)
   const lines: TextLine[] = []
   if (made && !made.problem) {
-    lines.push({ text: `${GARMENTS[plan.kind].label}: come farlo`, title: true })
+    lines.push({ text: `${GARMENTS[plan.kind].label}: come si fa`, title: true })
     lines.push({ text: `Misure in cm: ${GARMENTS[plan.kind].measures.map((m) => `${m.label.toLowerCase()} ${completePlan(plan).sizes[m.id]}`).join(', ')}.` })
     for (const p of made.pieces) {
       lines.push({ text: `${p.name}, ${sizeText(p)}` })
@@ -51,20 +53,60 @@ function Outline({ piece: p }: { piece: Piece }) {
 
 export function MeasuresDialog({ onClose }: { onClose(): void }) {
   const { project, update } = useStore()
-  const { gauge, chart, notes = '' } = project
+  const { gauge, chart, yarn, notes = '' } = project
+  const plan = useMemo((): Plan => completePlan(project.plan ?? defaultPlan('rectangle')), [project.plan])
+  const { label, measures, presets } = GARMENTS[plan.kind]
+  const made = useMemo(() => gauge && garment(chart, gauge, plan), [chart, gauge, plan])
+  const yarns = [project.color, ...(chart.accents ?? [])]
   return (
-    <Dialog title="Misure" onClose={onClose}>
+    <Dialog title="Capi e misure" onClose={onClose}>
       <div className="measures">
         <section>
-          <h3>Il tuo campione</h3>
+          <h3>1. Cosa vuoi fare?</h3>
+          <div className="kinds" role="group" aria-label="Capo">
+            {KINDS.map(([kind, name]) => (
+              <button key={kind} className="secondary" aria-pressed={plan.kind === kind} onClick={() => plan.kind !== kind && update({ plan: defaultPlan(kind) })}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <h4>Taglia</h4>
+          <div className="actions" role="group" aria-label="Misure già pronte">
+            {presets.map((p) => (
+              <button
+                key={p.label}
+                className="secondary"
+                aria-pressed={measures.every((m) => plan.sizes[m.id] === p.sizes[m.id])}
+                onClick={() => update({ plan: { ...plan, sizes: p.sizes } })}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <details className="own-sizes" key={plan.kind}>
+            <summary>Cambia le misure, in centimetri</summary>
+            {measures.map((m) => (
+              <Stepper
+                key={m.id}
+                label={m.label}
+                min={m.min}
+                max={m.max}
+                value={plan.sizes[m.id]!}
+                onChange={(v) => update({ plan: { ...plan, sizes: { ...plan.sizes, [m.id]: v } } })}
+              />
+            ))}
+          </details>
+          <p className="hint">Le taglie sono indicative: controllale sulla persona.</p>
+        </section>
+
+        <section>
+          <h3>2. Il tuo campione</h3>
           {gauge ? (
             <>
-              <p className="hint">In 10 cm ci sono:</p>
               <Stepper label="Maglie in 10 cm" max={GAUGE_LIMIT} value={gauge.stitches} onChange={(stitches) => update({ gauge: { ...gauge, stitches } })} />
               <Stepper label="Ferri in 10 cm" max={GAUGE_LIMIT} value={gauge.rows} onChange={(rows) => update({ gauge: { ...gauge, rows } })} />
-              <p>
-                Lo schema misura circa <strong>{cm(widthInCm(gauge, castOn(chart)))}</strong> di larghezza e{' '}
-                <strong>{cm(heightInCm(gauge, chart.rows.length))}</strong> di altezza.
+              <p className="hint">
+                Lo schema misura circa {cm(widthInCm(gauge, castOn(chart)))} di larghezza e {cm(heightInCm(gauge, chart.rows.length))} di altezza.
               </p>
               <div className="actions">
                 <button className="text-button" onClick={() => update({ gauge: undefined })}>
@@ -74,16 +116,84 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
             </>
           ) : (
             <>
-              <p className="hint">Lavora un quadrato di prova, conta maglie e ferri in 10 cm e scrivili qui: l’app calcola misure, maglie e lana.</p>
+              <p>Lavora un quadrato di prova e conta maglie e ferri in 10 cm: servono per calcolare tutto il resto.</p>
               <div className="actions">
-                <button className="primary" onClick={() => update({ gauge: { stitches: 22, rows: 30 } })}>
+                <button className="primary" onClick={() => update({ gauge: TYPICAL })}>
                   Inserisci il campione
                 </button>
               </div>
+              <p className="hint">Per provare va bene anche lasciare i numeri che trovi.</p>
             </>
           )}
         </section>
-        {gauge && <GarmentSection project={project} gauge={gauge} />}
+
+        {made?.problem && (
+          <p className="error" role="alert">
+            {made.problem}
+          </p>
+        )}
+        {made && !made.problem && (
+          <section>
+            <h3>3. {label}: come si fa</h3>
+            {made.pieces.map((p) => (
+              <div className="piece" key={p.name}>
+                <Outline piece={p} />
+                <div>
+                  <h4>
+                    {p.name} <small>{sizeText(p)}</small>
+                  </h4>
+                  <ol>
+                    {p.steps.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            ))}
+            {made.finishing.map((f) => (
+              <p key={f}>{f}</p>
+            ))}
+            <p className="hint">Lo stesso testo finisce nel PDF, in Scarica.</p>
+          </section>
+        )}
+
+        {gauge && (
+          <section>
+            <h3>Quanta lana serve?</h3>
+            {yarn ? (
+              <>
+                <p className="hint">Più grande è il campione che pesi, più precisa è la stima.</p>
+                <Stepper label="Campione, larghezza in cm" max={100} value={yarn.width} onChange={(width) => update({ yarn: { ...yarn, width } })} />
+                <Stepper label="Campione, altezza in cm" max={100} value={yarn.height} onChange={(height) => update({ yarn: { ...yarn, height } })} />
+                <Stepper label="Campione, peso in g" max={999} value={yarn.grams} onChange={(grams) => update({ yarn: { ...yarn, grams } })} />
+                <Stepper label="Un gomitolo, in g" max={999} value={yarn.ball} onChange={(ball) => update({ yarn: { ...yarn, ball } })} />
+                {made && !made.problem && (
+                  <ul className="needs" role="status">
+                    {yarnNeeded(chart, gauge, yarn, stitchesIn(made)).map((n) => (
+                      <li key={n.yarn}>
+                        <i style={{ background: yarns[n.yarn] }} />
+                        <span>
+                          <strong>{yarnName(n.yarn)}:</strong> {needText(n, yarn.ball)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="hint">È una stima con il 10% in più di scorta. Nel dubbio prendi un gomitolo in più, dello stesso bagno di colore.</p>
+              </>
+            ) : (
+              <>
+                <p className="hint">Pesa il campione con la bilancia da cucina: l’app calcola i gomitoli per ogni colore.</p>
+                <div className="actions">
+                  <button className="secondary" onClick={() => update({ yarn: DEFAULT_SWATCH })}>
+                    Inserisci il peso
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         <section>
           <h3>
             <label htmlFor="notes">Note</label>
@@ -99,106 +209,5 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
         </section>
       </div>
     </Dialog>
-  )
-}
-
-function GarmentSection({ project, gauge }: { project: Project; gauge: Gauge }) {
-  const update = useStore((s) => s.update)
-  const { chart, yarn } = project
-  const plan = useMemo((): Plan => completePlan(project.plan ?? defaultPlan('rectangle')), [project.plan])
-  const { label, measures, presets } = GARMENTS[plan.kind]
-  const made = useMemo(() => garment(chart, gauge, plan), [chart, gauge, plan])
-  const yarns = [project.color, ...(chart.accents ?? [])]
-  return (
-    <>
-      <section>
-        <Choice<GarmentKind> legend="Cosa vuoi fare?" value={plan.kind} options={KINDS} onChange={(kind) => update({ plan: defaultPlan(kind) })} />
-        <div className="actions" role="group" aria-label="Misure già pronte">
-          {presets.map((p) => (
-            <button
-              key={p.label}
-              className="secondary"
-              aria-pressed={measures.every((m) => plan.sizes[m.id] === p.sizes[m.id])}
-              onClick={() => update({ plan: { ...plan, sizes: p.sizes } })}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <p className="hint">Sono misure indicative, in centimetri: correggile con le tue.</p>
-        {measures.map((m) => (
-          <Stepper
-            key={m.id}
-            label={m.label}
-            min={m.min}
-            max={m.max}
-            value={plan.sizes[m.id]!}
-            onChange={(v) => update({ plan: { ...plan, sizes: { ...plan.sizes, [m.id]: v } } })}
-          />
-        ))}
-      </section>
-      {made.problem ? (
-        <p className="error" role="alert">
-          {made.problem}
-        </p>
-      ) : (
-        <section>
-          <h3>{label}: come farlo</h3>
-          {made.pieces.map((p) => (
-            <div className="piece" key={p.name}>
-              <Outline piece={p} />
-              <div>
-                <h4>
-                  {p.name} <small>{sizeText(p)}</small>
-                </h4>
-                <ol>
-                  {p.steps.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          ))}
-          {made.finishing.map((f) => (
-            <p key={f}>{f}</p>
-          ))}
-          <p className="hint">Lo stesso testo finisce nel PDF, in Scarica.</p>
-        </section>
-      )}
-      <section>
-        <h3>Quanta lana serve?</h3>
-        {yarn ? (
-          <>
-            <p className="hint">Più grande è il campione che pesi, più precisa è la stima.</p>
-            <Stepper label="Campione, larghezza in cm" max={100} value={yarn.width} onChange={(width) => update({ yarn: { ...yarn, width } })} />
-            <Stepper label="Campione, altezza in cm" max={100} value={yarn.height} onChange={(height) => update({ yarn: { ...yarn, height } })} />
-            <Stepper label="Campione, peso in g" max={999} value={yarn.grams} onChange={(grams) => update({ yarn: { ...yarn, grams } })} />
-            <Stepper label="Un gomitolo, in g" max={999} value={yarn.ball} onChange={(ball) => update({ yarn: { ...yarn, ball } })} />
-            {!made.problem && (
-              <ul className="needs" role="status">
-                {yarnNeeded(chart, gauge, yarn, stitchesIn(made)).map((n) => (
-                  <li key={n.yarn}>
-                    <i style={{ background: yarns[n.yarn] }} />
-                    <span>
-                      <strong>{yarnName(n.yarn)}:</strong> {needText(n, yarn.ball)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="hint">È una stima con il 10% in più di scorta. Nel dubbio prendi un gomitolo in più, dello stesso bagno di colore.</p>
-          </>
-        ) : (
-          <>
-            <p className="hint">Pesa il campione con la bilancia da cucina: l’app calcola i gomitoli per ogni colore.</p>
-            <div className="actions">
-              <button className="secondary" onClick={() => update({ yarn: DEFAULT_SWATCH })}>
-                Inserisci il peso
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-    </>
   )
 }

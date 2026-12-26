@@ -1,39 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { chartWidth, createChart, isColorwork, MAX_SIZE, type Chart, type Construction } from '../core/chart'
+import { chartWidth, createChart, MAX_SIZE, type Construction } from '../core/chart'
 import { LIBRARY, type Pattern } from '../core/library'
-import { ROW_RATIO } from '../render/fabric'
 import type { SymbolStyle } from '../render/glyphs'
-import { paintFabric, renderSheet, SHEET_PIXELS } from '../render/sheet'
+import { renderSheet, SHEET_PIXELS } from '../render/sheet'
 import { canvasToPdf, canvasToPng, fileName, saveFile } from '../storage/files'
 import { listProjects } from '../storage/projects'
 import { isBackup, readBackup, toBackup } from '../storage/backup'
 import { parseFile, readRecipe, RecipeError, toRecipe, type Project } from '../storage/recipe'
 import { Dialog } from '../ui/Dialog'
 import { applyAppearance, MOODS, readAppearance, type Appearance } from '../ui/appearance'
-import { prepareCanvas } from '../ui/useSize'
 import { instructionLines } from './InstructionsDialog'
 import { measureLines } from './MeasuresDialog'
 import { Choice } from './Choice'
 import { PhotoDialog } from './PhotoDialog'
 import { Stepper } from './Stepper'
+import { Swatch } from './Swatch'
 import { patternAsChart, saveNow, useStore } from './store'
 
 interface Props {
   onClose(): void
-}
-
-/** Small enough to show a whole repeat, as long as stitches can still be told apart. */
-const swatchSize = (chart: Chart) =>
-  Math.max(5, Math.min(isColorwork(chart) ? 7 : 12, 180 / chartWidth(chart), 116 / chart.rows.length / ROW_RATIO))
-
-function Swatch({ chart, color }: { chart: Chart; color: string }) {
-  const size = swatchSize(chart)
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const { ctx, ratio } = prepareCanvas(ref.current!, 180, 116)
-    paintFabric(ctx, chart, color, size, { x: 0, y: 0, width: 180, height: 116 }, ratio)
-  }, [chart, color, size])
-  return <canvas ref={ref} aria-hidden="true" />
 }
 
 const GROUPS: Pattern['group'][] = ['Base e coste', 'Rilievo', 'Trine', 'Trecce', 'Jacquard']
@@ -67,13 +52,14 @@ export function LibraryDialog({ onClose }: Props) {
   )
 }
 
-export function ProjectsDialog({ onClose }: Props) {
+export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: string): void }) {
   const { project, open, create, remove, restore, ownMotifs } = useStore()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [photo, setPhoto] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
   const refresh = () =>
@@ -140,6 +126,9 @@ export function ProjectsDialog({ onClose }: Props) {
         <button className="secondary" onClick={() => file.current!.click()}>
           Apri un file
         </button>
+        <button className="secondary" aria-expanded={pasting} onClick={() => setPasting(!pasting)}>
+          Apri un link
+        </button>
         <button className="secondary" onClick={() => void exportAll()}>
           Esporta tutto
         </button>
@@ -156,6 +145,19 @@ export function ProjectsDialog({ onClose }: Props) {
           }}
         />
       </div>
+      {pasting && (
+        <form
+          className="name-motif"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onLink(new FormData(e.currentTarget).get('link') as string)
+          }}
+        >
+          <label htmlFor="link">Incolla qui il link ricevuto</label>
+          <input id="link" name="link" autoFocus required autoComplete="off" />
+          <button className="primary">Apri</button>
+        </form>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -262,7 +264,7 @@ export function ExportDialog({ onClose }: Props) {
           <button className="secondary" disabled={!!busy} onClick={() => run('PDF', 'pdf', () => fromSheet((s) => canvasToPdf(s, [...instructionLines(project), ...measureLines(project)])))}>
             Scarica PDF
           </button>
-          <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte e da quello che hai messo in Misure.</p>
+          <p>Lo stesso foglio in A4, seguito dalle istruzioni scritte e da quello che hai messo in Capi.</p>
           <button
             className="secondary"
             disabled={!!busy}

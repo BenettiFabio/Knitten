@@ -1,19 +1,69 @@
-import { useEffect, useState } from 'react'
-import { Icon } from '../ui/Icon'
+import { useCallback, useEffect, useState } from 'react'
+import { fromLink, type Shared } from '../storage/link'
+import { Dialog } from '../ui/Dialog'
+import { Icon, type IconName } from '../ui/Icon'
 import { ChartCanvas } from './ChartCanvas'
 import { ExportDialog, LibraryDialog, ProjectsDialog, SettingsDialog } from './dialogs'
 import { FabricPane } from './FabricPane'
 import { GuideDialog } from './GuideDialog'
+import { IncomingDialog } from './IncomingDialog'
 import { MeasuresDialog } from './MeasuresDialog'
 import { Palette } from './Palette'
+import { ShareDialog } from './ShareDialog'
 import { WorkPanel } from './WorkPanel'
 import { autosave, useStore } from './store'
 
-const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog, guide: GuideDialog }
+const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog, guide: GuideDialog, share: ShareDialog }
+
+type MenuId = keyof typeof DIALOGS | 'work'
+const MENU: { id: MenuId; label: string; about: string; icon: IconName }[] = [
+  { id: 'library', label: 'Schemi pronti', about: 'Punti, trine, trecce e jacquard da cui partire', icon: 'library' },
+  { id: 'projects', label: 'Progetti', about: 'I tuoi schemi, nuovi e salvati', icon: 'folder' },
+  { id: 'work', label: 'Lavora', about: 'Contaferri e istruzioni, riga per riga', icon: 'work' },
+  { id: 'measures', label: 'Capi', about: 'Cappello, calze, maglione: taglie e lana', icon: 'ruler' },
+  { id: 'share', label: 'Condividi', about: 'Un link per altri o per un altro dispositivo', icon: 'share' },
+  { id: 'export', label: 'Scarica', about: 'Immagine, PDF e ricetta', icon: 'download' },
+  { id: 'settings', label: 'Imposta', about: 'Dimensioni, simboli e tema', icon: 'settings' },
+  { id: 'guide', label: 'Guida', about: 'Come funziona ogni cosa', icon: 'help' },
+]
 
 export function App() {
   const { ready, start, project, rename, undo, redo, past, future, saveFailed, wide, setWide, working, setWorking } = useStore()
   const [dialog, setDialog] = useState<keyof typeof DIALOGS | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [incoming, setIncoming] = useState<{ shared: Shared | null; problem: string } | null>(null)
+
+  const choose = (id: MenuId) => {
+    setMenuOpen(false)
+    if (id === 'work') setWorking(true)
+    else setDialog(id)
+  }
+
+  const receive = useCallback(async (address: string) => {
+    setDialog(null)
+    setMenuOpen(false)
+    try {
+      const shared = await fromLink(address)
+      setIncoming({ shared, problem: shared ? '' : 'Questo non è un link di Knitten.' })
+    } catch (e) {
+      setIncoming({ shared: null, problem: (e as Error).message })
+    }
+  }, [])
+
+  // A link can open the app or reach it while it is already open.
+  useEffect(() => {
+    if (!ready) return
+    const read = () => {
+      if (!location.hash.startsWith('#s=')) return
+      const address = location.href
+      history.replaceState(null, '', location.pathname + location.search)
+      setWorking(false)
+      void receive(address)
+    }
+    read()
+    addEventListener('hashchange', read)
+    return () => removeEventListener('hashchange', read)
+  }, [ready, receive, setWorking])
 
   useEffect(() => {
     void start()
@@ -22,8 +72,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !dialog) setWide(false)
-      if (working || !(e.ctrlKey || e.metaKey) || dialog || (e.target as HTMLElement).matches('input, textarea')) return
+      if (e.key === 'Escape' && !dialog && !menuOpen) setWide(false)
+      if (working || !(e.ctrlKey || e.metaKey) || dialog || menuOpen || (e.target as HTMLElement).matches('input, textarea')) return
       const key = e.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
       e.preventDefault()
@@ -32,12 +82,15 @@ export function App() {
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [dialog, undo, redo, setWide, working])
+  }, [dialog, menuOpen, undo, redo, setWide, working])
 
   const Open = dialog && DIALOGS[dialog]
   return (
     <div className="app" data-ready={ready} data-wide={wide && !working} data-working={working} inert={!ready}>
       <header className="top">
+        <button className="icon-button menu-button" onClick={() => setMenuOpen(true)} aria-label="Menu">
+          <Icon name="list" />
+        </button>
         <input
           className="name"
           value={project.name}
@@ -51,34 +104,13 @@ export function App() {
         <button className="icon-button" onClick={redo} disabled={!future.length} aria-label="Ripristina">
           <Icon name="redo" />
         </button>
-        <button className="icon-button" onClick={() => setDialog('guide')} aria-label="Guida" title="Guida">
-          <Icon name="help" />
-        </button>
         <nav aria-label="Menu">
-          <button onClick={() => setDialog('library')}>
-            <Icon name="library" />
-            Schemi pronti
-          </button>
-          <button onClick={() => setDialog('projects')}>
-            <Icon name="folder" />
-            Progetti
-          </button>
-          <button onClick={() => setDialog('settings')}>
-            <Icon name="settings" />
-            Imposta
-          </button>
-          <button onClick={() => setDialog('measures')}>
-            <Icon name="ruler" />
-            Misure
-          </button>
-          <button onClick={() => setDialog('export')}>
-            <Icon name="download" />
-            Scarica
-          </button>
-          <button onClick={() => setWorking(true)}>
-            <Icon name="work" />
-            Lavora
-          </button>
+          {MENU.map((m) => (
+            <button key={m.id} onClick={() => choose(m.id)}>
+              <Icon name={m.icon} />
+              {m.label}
+            </button>
+          ))}
         </nav>
       </header>
       {saveFailed && (
@@ -100,7 +132,25 @@ export function App() {
           </>
         )}
       </main>
-      {Open && <Open onClose={() => setDialog(null)} />}
+      {menuOpen && (
+        <Dialog title="Menu" className="menu" onClose={() => setMenuOpen(false)}>
+          <ul>
+            {MENU.map((m) => (
+              <li key={m.id}>
+                <button onClick={() => choose(m.id)}>
+                  <Icon name={m.icon} />
+                  <span>
+                    <strong>{m.label}</strong>
+                    <small>{m.about}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Dialog>
+      )}
+      {Open && <Open onClose={() => setDialog(null)} onLink={(address) => void receive(address)} />}
+      {incoming && <IncomingDialog {...incoming} onClose={() => setIncoming(null)} />}
     </div>
   )
 }

@@ -14,7 +14,7 @@ Per simboli, regole diritto/rovescio e schemi di base la fonte è `docs/KNITTING
 
 ## Stato
 
-Editor a simboli, jacquard, disegno sul tessuto, istruzioni scritte, contaferri, foto, misure e stima della lana funzionanti (v1.6.1). Le attività aperte sono in `LISTS.md`.
+Editor a simboli, jacquard, disegno sul tessuto, istruzioni scritte, contaferri, foto, capi in taglia, link da condividere e stima della lana funzionanti (v1.7.0). Le attività aperte sono in `LISTS.md`.
 
 | Comando | Cosa fa |
 | --- | --- |
@@ -53,7 +53,7 @@ src/
 
 - L'app si chiama Knitten, ma il database e il formato ricetta restano `knitting-project`: cambiarli farebbe perdere i progetti salvati.
 - Interfaccia e documenti in italiano; codice, identificatori e commit in inglese.
-- La guida è nel `README.md` e l'app mostra quel testo (pulsante ?): a ogni funzione nuova o pulsante rinominato va aggiornata. Un test controlla che i nomi in grassetto esistano.
+- La guida è nel `README.md` e l'app mostra quel testo (voce Guida): a ogni funzione nuova o pulsante rinominato va aggiornata. Un test controlla che i nomi in grassetto esistano.
 - Testi dell'interfaccia centralizzati, non sparsi nei componenti.
 - Ogni file ricetta ha `schemaVersion`; i file importati sono input non fidato e vanno validati.
 - Mai perdere lavoro: salvataggio automatico, annulla/ripristina per ogni modifica.

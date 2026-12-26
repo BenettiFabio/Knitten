@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { COLOR_LIMIT, MAX_SIZE } from '../core/chart'
 import type { Motif } from '../core/motifs'
-import { readRecipe, RecipeError, toRecipe, type Project } from './recipe'
+import { progressSchema, readRecipe, RecipeError, toRecipe, type Project } from './recipe'
 
 /** Everything the person made, to move to another device or address. */
 export interface Backup {
@@ -11,7 +11,6 @@ export interface Backup {
 
 const FORMAT = 'knitting-project-backup'
 
-const count = z.number().int().min(0)
 const backupSchema = z.object({
   format: z.literal(FORMAT),
   /** Version 2 holds motifs with their own yarns. */
@@ -21,7 +20,7 @@ const backupSchema = z.object({
       z.object({
         id: z.string().min(1).max(64),
         updatedAt: z.number(),
-        progress: z.object({ row: count, times: count.min(1), done: count }).optional(),
+        progress: progressSchema.optional(),
         recipe: z.unknown(),
       }),
     )

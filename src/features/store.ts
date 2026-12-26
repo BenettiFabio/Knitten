@@ -120,6 +120,8 @@ interface State {
   setConstruction(c: Construction): void
   open(p: Project): void
   create(recipe: Omit<Recipe, 'color'> & { color?: string }): void
+  /** Opens a project that comes from another device, taking the place of the same one here. */
+  adopt(p: Project): void
   /** Everything about the project that is not the chart. Not part of undo. */
   update(change: Partial<Pick<Project, 'gauge' | 'plan' | 'yarn' | 'notes'>>): void
   setProgress(p: Progress): void
@@ -263,6 +265,12 @@ export const useStore = create<State>()((set, get) => {
     setConstruction: (construction) => get().edit((c) => (c.construction === construction ? c : { ...c, construction })),
     open: (p) => set(opened(p)),
     create: (recipe) => set(opened(newProject({ ...recipe, color: recipe.color ?? get().project.color }))),
+    adopt(p) {
+      // Pending changes to the copy being replaced must not come back.
+      if (unsaved?.id === p.id) unsaved = undefined
+      set(opened(p))
+      saveProject(p).catch(() => set({ saveFailed: true }))
+    },
     update: (change) => set({ project: { ...get().project, ...change, updatedAt: Date.now() } }),
     setProgress: (progress) => set({ project: { ...get().project, progress, updatedAt: Date.now() } }),
     setWorking: (working) => set({ working }),

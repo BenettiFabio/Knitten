@@ -2,7 +2,7 @@ import { chartWidth, colorAt, COVERED, type Chart } from './chart'
 import { cropChart } from './clip'
 import { cm, piece, widthInCm, type Gauge } from './gauge'
 
-export type GarmentKind = 'rectangle' | 'hat' | 'sweater'
+export type GarmentKind = 'rectangle' | 'hat' | 'socks' | 'shawl' | 'sweater'
 
 export interface Plan {
   kind: GarmentKind
@@ -36,6 +36,30 @@ export const GARMENTS: Record<GarmentKind, { label: string; measures: Measure[];
       { label: 'Bambini', sizes: { head: 51, height: 19, rib: 4 } },
       { label: 'Adulti', sizes: { head: 56, height: 22, rib: 5 } },
       { label: 'Grande', sizes: { head: 60, height: 24, rib: 5 } },
+    ],
+  },
+  socks: {
+    label: 'Calze',
+    measures: [
+      measure('around', 'Giro piede', 12, 40),
+      measure('foot', 'Lunghezza piede', 9, 36),
+      measure('leg', 'Altezza gambale', 4, 45),
+      measure('rib', 'Bordo a coste', 1, 15),
+    ],
+    presets: [
+      { label: '28-31', sizes: { around: 18, foot: 19, leg: 12, rib: 3 } },
+      { label: '36-38', sizes: { around: 22, foot: 24, leg: 16, rib: 4 } },
+      { label: '39-41', sizes: { around: 24, foot: 26, leg: 17, rib: 4 } },
+      { label: '42-44', sizes: { around: 26, foot: 28, leg: 18, rib: 4 } },
+    ],
+  },
+  shawl: {
+    label: 'Scialle a triangolo',
+    measures: [measure('span', 'Apertura', 40, 260), measure('border', 'Bordo a legaccio', 1, 20)],
+    presets: [
+      { label: 'Piccolo', sizes: { span: 130, border: 3 } },
+      { label: 'Medio', sizes: { span: 160, border: 4 } },
+      { label: 'Grande', sizes: { span: 190, border: 4 } },
     ],
   },
   sweater: {
@@ -109,12 +133,14 @@ const TOLERANCE = 2
  */
 function fit(chart: Chart, gauge: Gauge, wanted: number, { seam, multiple = 1 }: { seam: number; multiple?: number }) {
   const { across } = piece(chart, gauge, wanted, 10)
-  const unit = across.unit % multiple ? across.unit * multiple : across.unit
+  let unit = across.unit
+  while (unit % multiple) unit += across.unit
   const edge = seam && across.edge ? across.edge : seam
   const exact = (wanted / 10) * gauge.stitches
   const total = Math.max(1, Math.round((exact - edge) / unit)) * unit + edge
   if (Math.abs(total - exact) <= (TOLERANCE / 10) * gauge.stitches) return { stitches: total, note: edge && !across.edge ? `Lo schema, più ${some(1)} di vivagno per lato.` : '' }
-  const stitches = even(exact)
+  const step = Math.max(2, multiple)
+  const stitches = Math.max(1, Math.round((exact - seam) / step)) * step + seam
   const room = stitches - seam
   return {
     stitches,
@@ -185,6 +211,148 @@ function hat(chart: Chart, gauge: Gauge, s: Record<string, number>): Garment {
   return {
     pieces: [{ name: 'Cappello', width: width * 2, height, outline: [[0, 0], [width, 0], [width, shoulder], [width * 0.56, height], [width * 0.44, height], [0, shoulder]], steps, stitches: used }],
     finishing: round ? ['Nascondi i fili all’interno.'] : ['Cuci il lato e nascondi i fili all’interno.'],
+    extra: 0,
+  }
+}
+
+/**
+ * Turning the heel, the usual way: short rows that take in one more stitch from each side.
+ * Returns the stitches left, and how many are knitted before the first decreases.
+ */
+export function turnHeel(heel: number) {
+  const firstRow = heel / 2 + 1
+  // Slipped stitch, plain ones, two together, one more.
+  let [left, right] = [heel - firstRow - 4, heel - firstRow - 4]
+  let rows = 2
+  let stitches = heel - 2
+  while (left > 0 || right > 0) {
+    if (left > 0) {
+      left -= Math.min(2, left)
+      stitches--
+      rows++
+    }
+    if (right > 0) {
+      right -= Math.min(2, right)
+      stitches--
+      rows++
+    }
+  }
+  return { firstRow, stitches, rows }
+}
+
+/** Socks from the cuff down, with a flap heel, worked in the round. */
+function socks(chart: Chart, gauge: Gauge, s: Record<string, number>): Garment {
+  const { stitches: n, note } = fit(chart, gauge, s.around! * 0.9, { seam: 0, multiple: 4 })
+  const heel = n / 2
+  if (heel < 10) return impossible('Con questo campione le maglie sono troppo poche per una calza. Controlla il giro piede e il campione, oppure usa un filo più sottile.')
+  const rows = (v: number) => even((v / 10) * gauge.rows)
+  const tall = (r: number) => (r / gauge.rows) * 10
+  const rib = rows(s.rib!)
+  const leg = rows(s.leg!) - rib
+  if (leg < 2) return impossible('Il gambale è più corto del bordo a coste: aumenta l’altezza o riduci il bordo.')
+  const turned = turnHeel(heel)
+  const side = heel / 2 + 1
+  const wide = turned.stitches + side * 2 + heel
+  const gusset = (wide - n) / 2
+
+  const toe: string[] = []
+  let left = n
+  let toeRows = 0
+  let toeStitches = 0
+  const half = Math.max(16, n / 2)
+  const slow = Math.max(0, Math.ceil((n - half) / 4))
+  for (let i = 0; i < slow; i++) {
+    left -= 4
+    toeRows += 2
+    toeStitches += left * 2
+  }
+  const fast = Math.max(0, Math.floor((left - 12) / 4))
+  for (let i = 0; i < fast; i++) {
+    left -= 4
+    toeRows++
+    toeStitches += left
+  }
+  if (slow) toe.push(`Ripeti questo giro ${slow === 1 ? 'una volta' : `in tutto ${often(slow)}`}, con un giro a diritto dopo ognuno: restano ${n - slow * 4} maglie.`)
+  if (fast) toe.push(`Poi diminuisci così a ogni giro, ${often(fast)}: restano ${some(left)}.`)
+
+  // From the back of the heel to the toe; the heel itself takes about the depth of its turn.
+  const heelRows = rows(tall(turned.rows) / 2)
+  const foot = rows(s.foot! * 0.95) - toeRows - heelRows
+  if (foot < gusset * 2) return impossible('Il piede è troppo corto per queste maglie: controlla la lunghezza del piede, il giro piede e il campione.')
+  let footStitches = 0
+  for (let r = 0; r < foot; r++) footStitches += Math.max(n, wide - 2 * Math.floor(r / 2))
+  const inStep = heel
+  const width = widthInCm(gauge, n) / 2
+  const height = tall(rib + leg)
+  const long = tall(foot + toeRows + heelRows)
+  return {
+    pieces: [
+      {
+        name: 'Calze, due uguali',
+        width: long,
+        height: height + width,
+        // Seen from the side: leg up, foot to the right.
+        outline: [[0, width * 0.35], [width * 0.35, 0], [long - width * 0.5, 0], [long, width * 0.35], [long, width * 0.6], [long - width * 0.5, width], [width, width], [width, width + height], [0, width + height]],
+        steps: [
+          ...(chart.construction === 'flat' ? ['Le calze si lavorano in tondo: in Imposta scegli In tondo, così le istruzioni dello schema sono giuste.'] : []),
+          `Avvia ${some(n)}, senza stringere, e chiudi in tondo.`,
+          `Lavora ${rib} giri a coste 1/1.`,
+          `Gambale: ${leg} giri seguendo lo schema. ${note}`.trim(),
+          `Tallone: si lavora in piano sulle prime ${heel} maglie, le altre ${inStep} aspettano. Per ${heel} ferri, passa la prima maglia e lavora le altre a maglia rasata.`,
+          `Giro del tallone, ferro 1: passa 1 maglia, ${turned.firstRow} diritti, accavallata semplice, 1 diritto, gira.`,
+          'Ferro 2: passa 1 maglia, 5 rovesci, 2 insieme a rovescio, 1 rovescio, gira.',
+          ...(turned.rows > 2
+            ? [
+                `Continua così, con una maglia in più a ogni ferro prima della diminuzione: a ogni ferro prendi insieme le due maglie ai lati dello spazio, poi una in più se c’è. In tutto sono ${turned.rows} ferri e restano ${some(turned.stitches)}.`,
+              ]
+            : [`Restano ${some(turned.stitches)}.`]),
+          `Lavora a diritto le ${turned.stitches} maglie del tallone. Riprendi ${side} maglie lungo il suo fianco, lavora le ${inStep} del collo del piede, riprendi ${side} maglie dall’altro fianco: ora sono ${wide}, di nuovo in tondo. Sul collo del piede puoi continuare lo schema.`,
+          `Un giro sì e uno no diminuisci 1 maglia per lato, dove le maglie riprese incontrano il collo del piede: 2 insieme a diritto prima, accavallata semplice dopo. Fallo ${often(gusset)}, fino a ${some(n)}.`,
+          `Lavora dritto finché il piede, dal tallone, misura circa ${cm(s.foot! * 0.95 - tall(toeRows))}.`,
+          `Punta, a maglia rasata. Dividi le maglie in due metà, sopra e sotto: in ognuna 1 diritto, accavallata semplice, diritti fino alle ultime 3 maglie, 2 insieme a diritto, 1 diritto.`,
+          ...toe,
+          'Unisci le maglie rimaste con la cucitura a punto maglia. Fai la seconda calza uguale.',
+        ],
+        stitches: 2 * (n * (rib + leg) + heel * heel + turned.stitches * turned.rows + footStitches + toeStitches),
+      },
+    ],
+    finishing: ['Prova la prima calza prima di fare la seconda: è il momento giusto per correggere la lunghezza.'],
+    extra: 0,
+  }
+}
+
+/** Triangle from the middle of the top edge down: four more stitches every other row. */
+function shawl(chart: Chart, gauge: Gauge, s: Record<string, number>): Garment {
+  // Each half grows by a stitch a row. Its slanted side is both half of the top edge and the central line.
+  const perRow = Math.hypot(10 / gauge.rows, 10 / gauge.stitches / 2)
+  const rows = Math.max(12, even(s.span! / 2 / perRow))
+  const start = 7
+  const end = start + 2 * rows
+  const border = Math.min(even((s.border! / 10) * gauge.rows), rows - 8)
+  let stitches = 0
+  for (let r = 1; r <= rows; r++) stitches += start + 4 * Math.ceil(r / 2)
+  const side = rows * perRow
+  return {
+    pieces: [
+      {
+        name: 'Scialle',
+        width: side * 2,
+        height: side,
+        outline: [[side, 0], [side * 2, side], [0, side]],
+        steps: [
+          ...(chart.construction === 'round' ? ['Lo scialle si lavora in piano: in Imposta scegli la lavorazione in piano.'] : []),
+          `Avvia ${start} maglie e lavora un ferro a rovescio. Metti un segno sulla maglia centrale e spostalo man mano.`,
+          `Ferro 1: 2 diritti, 1 gettato, diritti fino alla centrale, 1 gettato, 1 diritto, 1 gettato, diritti fino alle ultime 2, 1 gettato, 2 diritti. Sono ${start + 4} maglie.`,
+          'Ferro 2: 2 diritti, rovesci fino alle ultime 2 maglie, 2 diritti.',
+          `Ripeti questi due ferri fino a ${rows - border} ferri: hai ${some(start + 2 * (rows - border))}. Ogni due ferri le maglie aumentano di 4.`,
+          'Per usare lo schema, fallo entrare nelle due metà quando le maglie bastano per una ripetizione, partendo dalla linea centrale. Se è il primo scialle, la maglia rasata è più semplice.',
+          `Bordo: altri ${border} ferri tutti a diritto, con gli stessi aumenti sui ferri dispari. Arrivi a ${some(end)}.`,
+          'Chiudi molto morbido, meglio con un ferro più grosso: il bordo deve potersi allargare.',
+        ],
+        stitches,
+      },
+    ],
+    finishing: ['Bagnalo e fallo asciugare steso, fermandolo con gli spilli: prende la forma del triangolo e la misura scelta.'],
     extra: 0,
   }
 }
@@ -315,7 +483,7 @@ function narrowed(chart: Chart): Chart {
 
 export function garment(chart: Chart, gauge: Gauge, plan: Plan): Garment {
   const { kind, sizes } = completePlan(plan)
-  return { rectangle, hat, sweater }[kind](narrowed(chart), gauge, sizes)
+  return { rectangle, hat, socks, shawl, sweater }[kind](narrowed(chart), gauge, sizes)
 }
 
 export const stitchesIn = (g: Garment) => g.pieces.reduce((sum, p) => sum + p.stitches, g.extra)

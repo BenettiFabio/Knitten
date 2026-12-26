@@ -200,3 +200,15 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Scelta:** il testo sta nel `README.md`, tra due segnaposto, e l'app lo include quando viene compilata. Un test controlla che ogni pulsante citato in grassetto esista ancora.
 **Perché:** due guide separate finirebbero per dire cose diverse.
+
+## D38. Lo schema viaggia dentro il link (2026-12-26)
+
+**Scelta:** la ricetta compressa sta nell'indirizzo dopo `#`, parte che il browser non manda al server: nessun backend e niente da cancellare. È dato non fidato come un file: stessi controlli, più un limite alla dimensione.
+**Due link:** per sé porta identità del progetto, note e punto raggiunto; per altri solo lo schema.
+**Conflitti:** se il progetto c'è già si mostrano le due date e si propone la copia più recente. Niente viene sostituito senza conferma.
+**Limiti:** il QR compare fino a 1500 caratteri. Su iPhone i link si aprono in Safari, che ha dati separati dall'app installata: per questo c'è "Apri un link".
+
+## D39. Calze e scialle (2026-12-26)
+
+**Calze:** dall'alto, in tondo, tallone a paletta con ferri accorciati; le maglie dopo il tallone sono confrontate con valori noti. **Scialle:** triangolo dall'alto, 4 aumenti ogni 2 ferri; le misure valgono dopo averlo steso ad asciugare.
+**Nome:** il pulsante "Misure" è diventato "Capi", con la scelta del capo in cima: Fabio non lo trovava.

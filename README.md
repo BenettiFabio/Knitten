@@ -4,11 +4,13 @@
 
 Web app per disegnare schemi di maglia ai ferri e vedere subito il tessuto. Funziona su telefono e computer, anche offline.
 
-La guida qui sotto è la stessa che si apre nell'app con il pulsante **?** in alto. Le parole in grassetto sono i nomi dei pulsanti.
+La guida qui sotto è la stessa che si apre nell'app dalla voce **Guida** del menu. Le parole in grassetto sono i nomi dei pulsanti.
 
 <!-- guida: l'app mostra il testo da qui alla fine della guida -->
 
 ## Per iniziare
+
+Su telefono tutte le voci sono nel pulsante **Menu**, in alto a sinistra. Sul computer sono già in fila in alto.
 
 1. Apri **Schemi pronti** e scegline uno, oppure **Progetti** e poi **Nuovo schema**.
 2. Scegli un punto in basso e disegna sulla griglia: il tessuto si aggiorna da solo.
@@ -72,12 +74,12 @@ La trovi in **Progetti** e in **Figure**, con **Da una foto**. La foto non lasci
 4. **Prendi colore** conserva un colore che non vuoi perdere, come gli occhi.
 5. Scegli maglie e colori, poi **Crea un nuovo schema** o **Aggiungi a quello aperto**.
 
-## Misure, taglie e lana
+## Fare un capo: taglie e lana
 
-Tutto parte dal campione: lavora un quadrato di prova e conta maglie e ferri in 10 cm.
+La voce **Capi** trasforma lo schema aperto in qualcosa da indossare.
 
-1. Apri **Misure** e tocca **Inserisci il campione**.
-2. Scegli **Sciarpa o coperta**, **Cappello** o **Maglione**, poi una taglia o le tue misure.
+1. Scegli **Sciarpa o coperta**, **Cappello**, **Calze**, **Scialle a triangolo** o **Maglione**, poi la taglia.
+2. Tocca **Inserisci il campione** e scrivi quante maglie e ferri ci sono in 10 cm.
 3. L'app scrive quante maglie avviare e come fare ogni pezzo.
 4. Con **Inserisci il peso** e una bilancia da cucina stima i gomitoli per ogni colore.
 
@@ -90,10 +92,20 @@ Taglie e lana sono indicative: controlla sempre prima di iniziare un capo intero
 - **Tutte le istruzioni** apre il testo completo, con la spiegazione dei punti.
 - **Azzera** ricomincia dal primo ferro.
 
+## Passare lo schema con un link
+
+La voce **Condividi** crea un link che contiene tutto lo schema.
+
+- **Per me, su un altro dispositivo**: porta anche note e punto raggiunto, così continui da dove eri. Dal computer puoi inquadrare il codice QR con il telefono.
+- **Per un'altra persona**: manda solo lo schema.
+- Chi riceve il link lo apre e tocca **Aggiungi ai miei progetti**. Se il progetto c'è già, l'app chiede quale tenere.
+- Se il link si apre nel browser invece che nell'app installata, copialo e usa **Progetti**, **Apri un link**.
+- Il link è una copia del momento: dopo una modifica mandane uno nuovo.
+
 ## Scaricare e stampare
 
 - **Scarica immagine**: tessuto, schema e legenda.
-- **Scarica PDF**: lo stesso foglio in A4, con le istruzioni e quello che hai messo in Misure.
+- **Scarica PDF**: lo stesso foglio in A4, con le istruzioni e quello che hai messo in Capi.
 - **Scarica ricetta**: il file per continuare su un altro dispositivo. Si apre da **Progetti**, **Apri un file**.
 
 ## Non perdere i progetti

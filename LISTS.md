@@ -2,7 +2,7 @@
 
 Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
-**Adesso: far provare la v1.6.1 alla destinataria. L'uncinetto aspetta.**
+**Adesso: far provare la v1.7.0 alla destinataria. L'uncinetto aspetta.**
 
 ## Da fare con Fabio
 
@@ -118,9 +118,14 @@ Dalle prime prove di Fabio sul telefono.
 
 - [x] Guida a tutte le funzioni, su GitHub e nell'app con il pulsante ?
 
-## v1.7 Condividere con un link
+## v1.7 Condividere con un link: fatta
 
-- [ ] Aprire uno schema da un link; per quelli troppo grandi resta il file
+- [x] Link e codice QR che contengono tutto lo schema, per sé o per altri
+- [x] Lo stesso progetto su due dispositivi si aggiorna senza doppioni, sempre chiedendo
+- [x] Menu su telefono: un pulsante con voci grandi al posto della riga di sei, che si sovrapponeva (Fabio)
+- [x] Calze e scialle a triangolo; i capi si vedono subito nella finestra Capi
+- [ ] Prova del link e del QR su telefono reale (Fabio)
+- [ ] Far controllare calze e scialle a chi lavora a maglia
 
 ## v2.0 Uncinetto (più avanti)
 
@@ -130,4 +135,4 @@ Dalle prime prove di Fabio sul telefono.
 
 - APK Android, se l'app installata dal browser non basta
 - Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria
-- Altri capi: calze, guanti, scialle, maglione con giromanica sagomato
+- Altri capi: guanti, maglione con giromanica sagomato

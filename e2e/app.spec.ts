@@ -2,17 +2,26 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+/** Small screens keep these behind the Menu button. */
+async function menu(page: Page, name: string) {
+  await page.locator('[data-ready=true]').waitFor()
+  const opener = button(page, 'Menu')
+  if (await opener.isVisible()) {
+    await opener.click()
+    await page.getByRole('dialog', { name: 'Menu' }).getByText(name, { exact: true }).click()
+  } else await button(page, name).click()
+}
 const grid = (page: Page) => page.getByRole('application')
 const status = (page: Page) => page.locator('.status p')
 
 async function newChart(page: Page) {
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   await button(page, 'Nuovo schema').click()
 }
 
 /** Saves the recipe and returns its content. */
 async function recipe(page: Page) {
-  await button(page, 'Scarica').click()
+  await menu(page, 'Scarica')
   const download = page.waitForEvent('download')
   await button(page, 'Scarica ricetta').click()
   const file = await download
@@ -81,7 +90,7 @@ test('a drag is one undo step', async ({ page }) => {
 })
 
 test('work survives a reload', async ({ page }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, "Nido d'ape").click()
   await page.getByLabel('Nome del progetto').fill('Sciarpa di Natale')
   await waitUntilSaved(page, 'projects', 'Sciarpa di Natale')
@@ -90,14 +99,14 @@ test('work survives a reload', async ({ page }) => {
 })
 
 test('a recipe travels between devices', async ({ page, browser }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Rombo aran').click()
   const saved = await recipe(page)
   expect(saved.name).toBe('rombo-aran.knit.json')
 
   const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
   await other.goto('http://localhost:4179/')
-  await button(other, 'Progetti').click()
+  await menu(other, 'Progetti')
   await other.getByLabel('File della ricetta').setInputFiles(saved.path)
   await expect(other.getByLabel('Nome del progetto')).toHaveValue('Rombo aran')
   expect((await recipe(other)).data).toEqual(saved.data)
@@ -105,13 +114,13 @@ test('a recipe travels between devices', async ({ page, browser }) => {
 })
 
 test('a wrong file is explained and changes nothing', async ({ page }) => {
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   await page.getByLabel('File della ricetta').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('ciao') })
   await expect(page.getByRole('alert')).toContainText('non è una ricetta')
 })
 
 test('image and PDF downloads are real files', async ({ page }) => {
-  await button(page, 'Scarica').click()
+  await menu(page, 'Scarica')
   for (const [name, magic] of [['Scarica immagine', '\x89PNG'], ['Scarica PDF', '%PDF']] as const) {
     const download = page.waitForEvent('download')
     await button(page, name).click()
@@ -127,7 +136,7 @@ test('downloads work when the site is out of reach or was just updated', async (
   await page.goto('http://localhost:4179/')
   await expect(page.locator('[data-ready=true]')).toBeVisible()
   await context.route('**/*', (route) => route.abort())
-  await button(page, 'Scarica').click()
+  await menu(page, 'Scarica')
   for (const what of ['immagine', 'PDF']) {
     const download = page.waitForEvent('download')
     await button(page, `Scarica ${what}`).click()
@@ -144,20 +153,20 @@ test('a phone short of memory still gets a smaller image', async ({ page }) => {
       else real.call(this, done, ...rest)
     }
   })
-  await button(page, 'Imposta').click()
+  await menu(page, 'Imposta')
   for (const side of ['Maglie', 'Ferri']) {
     await page.getByLabel(side, { exact: true }).fill('120')
     await page.getByLabel(side, { exact: true }).press('Enter')
   }
   await button(page, 'Chiudi').click()
-  await button(page, 'Scarica').click()
+  await menu(page, 'Scarica')
   const download = page.waitForEvent('download')
   await button(page, 'Scarica immagine').click()
   expect((await download).suggestedFilename()).toMatch(/png$/)
 })
 
 test('the guide opens from the question mark, one topic at a time', async ({ page }) => {
-  await button(page, 'Guida').click()
+  await menu(page, 'Guida')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Il tessuto si aggiorna da solo', { exact: false })).toBeVisible()
   await expect(dialog.getByText('fa tornare le parti tolte')).toBeHidden()
@@ -168,9 +177,82 @@ test('the guide opens from the question mark, one topic at a time', async ({ pag
   await expect(dialog).not.toContainText('npm')
 })
 
+/** What the share window offers to copy. */
+async function linkFrom(page: Page, who: string) {
+  await menu(page, 'Condividi')
+  await page.getByLabel(who).check()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void ((window as { copied?: string }).copied = t) } })
+  })
+  await button(page, 'Copia il link').click()
+  await expect(page.getByRole('dialog')).toContainText('Link copiato')
+  const link = await page.evaluate(() => (window as { copied?: string }).copied!)
+  await button(page, 'Chiudi').click()
+  return link
+}
+
+test('a link moves the work to another device and back', async ({ page, browser }) => {
+  await menu(page, 'Schemi pronti')
+  await button(page, 'Gattini').click()
+  await menu(page, 'Lavora')
+  await button(page, 'Ferro fatto').click()
+  await button(page, 'Esci').click()
+  await menu(page, 'Condividi')
+  await expect(page.getByRole('img', { name: 'Codice QR con lo schema' })).toBeVisible()
+  await button(page, 'Chiudi').click()
+  const link = await linkFrom(page, 'Per me')
+
+  const context = await browser.newContext({ locale: 'it-IT' })
+  const other = await context.newPage()
+  await other.goto(link)
+  await expect(other.getByRole('dialog')).toContainText('Gattini')
+  expect(new URL(other.url()).hash).toBe('')
+  await button(other, 'Aggiungi ai miei progetti').click()
+  await menu(other, 'Lavora')
+  await expect(other.getByRole('heading', { level: 2 })).toContainText('Ferro 2')
+  await button(other, 'Ferro fatto').click()
+  await button(other, 'Esci').click()
+  const back = await linkFrom(other, 'Per me')
+
+  // The first device already has it: the newer copy takes its place, without a duplicate.
+  await page.evaluate((address) => void (location.hash = new URL(address).hash), back)
+  await expect(page.getByRole('dialog')).toContainText('Quello del link è più recente')
+  await button(page, 'Sostituisci il mio').click()
+  await menu(page, 'Lavora')
+  await expect(page.getByRole('heading', { level: 2 })).toContainText('Ferro 3')
+  await button(page, 'Esci').click()
+  await menu(page, 'Progetti')
+  await expect(page.locator('.project strong', { hasText: 'Gattini' })).toHaveCount(1)
+  // The old link, opened again by mistake, does not win by default.
+  await button(page, 'Apri un link').click()
+  await page.getByLabel('Incolla qui il link ricevuto').fill(link)
+  await button(page, 'Apri').click()
+  await expect(page.getByRole('dialog')).toContainText('è più recente')
+  await button(page, 'Tieni tutti e due').click()
+  await expect(page.getByLabel('Nome del progetto')).toHaveValue('Gattini (copia)')
+  await context.close()
+})
+
+test('a link for others starts from the beginning, a broken one is explained', async ({ page, browser }) => {
+  await menu(page, 'Lavora')
+  await button(page, 'Ferro fatto').click()
+  await button(page, 'Esci').click()
+  const link = await linkFrom(page, 'Per un’altra persona')
+  const context = await browser.newContext({ locale: 'it-IT' })
+  const other = await context.newPage()
+  await other.goto(link.slice(0, -30))
+  await expect(other.getByRole('alert')).toContainText('incompleto')
+  await button(other, 'Chiudi').click()
+  await other.evaluate((address) => void (location.hash = new URL(address).hash), link)
+  await button(other, 'Aggiungi ai miei progetti').click()
+  await menu(other, 'Lavora')
+  await expect(other.getByRole('heading', { level: 2 })).toContainText('Ferro 1')
+  await context.close()
+})
+
 test('nothing is wider than the screen', async ({ page }) => {
-  for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Scarica']) {
-    if (name) await button(page, name).click()
+  for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Capi', 'Condividi', 'Guida', 'Scarica']) {
+    if (name) await menu(page, name)
     const overflow = await page.evaluate(() => {
       const root = document.querySelector('dialog') ?? document.documentElement
       return root.scrollWidth - root.clientWidth
@@ -209,14 +291,14 @@ test('jacquard: several yarns, a stamped cat, and the recipe keeps them', async 
   await button(page, 'Annulla').click()
   expect((await recipe(page)).data.colors).toEqual(data.colors)
 
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   await page.getByLabel('File della ricetta').setInputFiles(stamped.path)
   await expect(button(page, 'Filo 3')).toBeVisible()
   expect((await recipe(page)).data).toEqual(stamped.data)
 })
 
 test('the chosen theme is remembered and readable in every mood', async ({ page }) => {
-  await button(page, 'Imposta').click()
+  await menu(page, 'Imposta')
   for (const mood of ['Frutti di bosco', 'Bosco', 'Mare', 'Lavanda', 'Miele', 'Ardesia']) {
     await page.getByRole('radio', { name: mood, exact: true }).check({ force: true })
     for (const mode of ['Chiaro', 'Scuro']) {
@@ -263,7 +345,7 @@ async function selectArea(page: Page, width: number, height: number) {
 }
 
 test('copy a cable into another project, mirrored', async ({ page }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Treccia 2/2 a destra').click()
   const rows = (await recipe(page)).data.rows as string[][]
   await selectArea(page, rows[0]!.length, 4)
@@ -283,7 +365,7 @@ test('copy a cable into another project, mirrored', async ({ page }) => {
 })
 
 test('an own motif is kept, and the repeat frame reaches the recipe', async ({ page }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Gattini').click()
   await expect(status(page)).toContainText('Fili lunghi sul retro')
   await selectArea(page, 12, 10)
@@ -464,7 +546,7 @@ test('a finger draws a strand on the fabric, two fingers still only move', async
 })
 
 test('knitting along: the row counter remembers the place', async ({ page }) => {
-  await button(page, 'Lavora').click()
+  await menu(page, 'Lavora')
   const panel = page.getByLabel('Lavoro in corso')
   await expect(panel).toContainText('Ferro 1 di 12')
   await expect(panel).toContainText('Diritto del lavoro')
@@ -498,7 +580,7 @@ test('knitting along: the row counter remembers the place', async ({ page }) => 
     .toBe(1)
   await page.reload()
   await expect(button(page, 'Annulla')).toBeDisabled()
-  await button(page, 'Lavora').click()
+  await menu(page, 'Lavora')
   await expect(panel).toContainText('Ferro 2 di 12')
   for (let i = 0; i < 10; i++) await button(page, 'Ferro fatto').click()
   await button(page, 'Fatto, ripeti dal 1').click()
@@ -513,7 +595,7 @@ test('knitting along: the row counter remembers the place', async ({ page }) => 
 })
 
 test('a swatch gives sizes in centimetres', async ({ page }) => {
-  await button(page, 'Misure').click()
+  await menu(page, 'Capi')
   await button(page, 'Inserisci il campione').click()
   const stitches = page.getByLabel('Maglie in 10 cm', { exact: true })
   await stitches.fill('20')
@@ -525,17 +607,18 @@ test('a swatch gives sizes in centimetres', async ({ page }) => {
 })
 
 test('a sweater in size, its yarn and the notes travel with the recipe', async ({ page, browser }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Zigzag a tre colori').click()
-  await button(page, 'Misure').click()
+  await menu(page, 'Capi')
   await button(page, 'Inserisci il campione').click()
-  await page.getByLabel('Maglione').check()
+  await button(page, 'Maglione').click()
   await button(page, 'L').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Maniche, due uguali')
   await button(page, 'Inserisci il peso').click()
   await expect(page.locator('.needs li')).toHaveCount(3)
   await expect(page.locator('.needs')).toContainText(/Filo 3: circa \d+ g, \d+ gomitoli da 50 g/)
+  await page.getByText('Cambia le misure').click()
   const depth = page.getByLabel('Profondità scollo', { exact: true })
   await depth.fill('25')
   await depth.press('Enter')
@@ -550,27 +633,27 @@ test('a sweater in size, its yarn and the notes travel with the recipe', async (
 
   const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
   await other.goto('http://localhost:4179/')
-  await button(other, 'Progetti').click()
+  await menu(other, 'Progetti')
   await other.getByLabel('File della ricetta').setInputFiles(saved.path)
-  await button(other, 'Misure').click()
+  await menu(other, 'Capi')
   await expect(other.getByLabel('Note')).toHaveValue('Per la nonna, ferri 4')
   await expect(other.getByRole('dialog')).toContainText('Maniche, due uguali')
   await other.context().close()
 })
 
 test('export everything, then find it on another device', async ({ page, browser }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Gattini').click()
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Rombo aran').click()
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   const download = page.waitForEvent('download')
   await button(page, 'Esporta tutto').click()
   const path = await (await download).path()
 
   const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
   await other.goto('http://localhost:4179/')
-  await button(other, 'Progetti').click()
+  await menu(other, 'Progetti')
   await other.getByLabel('File della ricetta').setInputFiles(path)
   await expect(other.locator('.notice')).toContainText('Progetti aggiunti: 2')
   await expect(other.locator('.project strong')).toContainText(['Rombo aran', 'Gattini'])
@@ -580,7 +663,7 @@ test('export everything, then find it on another device', async ({ page, browser
 })
 
 test('a motif with its own colours travels to another device', async ({ page, browser }) => {
-  await button(page, 'Schemi pronti').click()
+  await menu(page, 'Schemi pronti')
   await button(page, 'Zigzag a tre colori').click()
   await selectArea(page, 8, 6)
   await button(page, 'Crea figura').click()
@@ -593,7 +676,7 @@ test('a motif with its own colours travels to another device', async ({ page, br
 
   const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
   await other.goto('http://localhost:4179/')
-  await button(other, 'Progetti').click()
+  await menu(other, 'Progetti')
   await other.getByLabel('File della ricetta').setInputFiles(await file.path())
   await expect(other.locator('.notice')).toContainText('Figure aggiunte: 1.')
   await button(other, 'Nuovo schema').click()
@@ -647,7 +730,7 @@ async function catPhoto(page: Page) {
 }
 
 test('the background goes away with a tap, a chosen colour stays', async ({ page }) => {
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   await button(page, 'Da una foto').click()
   await page.getByLabel('Foto', { exact: true }).setInputFiles(await catPhoto(page))
   const photo = page.getByRole('img', { name: 'Parte della foto usata' })
@@ -673,7 +756,7 @@ test('the background goes away with a tap, a chosen colour stays', async ({ page
 })
 
 test('a photo becomes a chart, or joins the open one', async ({ page }) => {
-  await button(page, 'Progetti').click()
+  await menu(page, 'Progetti')
   await button(page, 'Da una foto').click()
   await page.getByLabel('Foto', { exact: true }).setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('ciao') })
   await expect(page.getByRole('alert')).toContainText('Non riesco ad aprire')
