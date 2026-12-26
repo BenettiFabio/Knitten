@@ -173,6 +173,12 @@ const picture = (color: string, art: string[]): Chart => ({
   colors: art.map((row) => [...row].map((v) => (v === 'x' ? 1 : 0))).reverse(),
 })
 
+/** Two cables leaning towards each other in turn, on plain stockinette. */
+const crossedCables = () => {
+  const bg = times(12, 'k')
+  return [bg, bg, overlay(bg, { 1: '2/2 RC' }), bg, bg, bg, overlay(bg, { 7: '2/2 LC' }), bg]
+}
+
 export const LIBRARY: Pattern[] = [
   pattern('stockinette', 'Maglia rasata', 'Base e coste', text('k', 'k')),
   pattern('reverse', 'Rasata rovescia', 'Base e coste', text('p', 'p')),
@@ -234,6 +240,7 @@ export const LIBRARY: Pattern[] = [
     ['p', 'p', 'k', 'k', '2/2 LC', 'p', 'p'],
     ['p', 'p', ...times(6, 'k'), 'p', 'p'],
   ]),
+  { ...pattern('cable-crossed', 'Incrocio di trecce', 'Trecce', crossedCables()), color: '#7d9a78' },
   pattern('aran-diamond', 'Rombo aran', 'Trecce', aranDiamond()),
 
   jacquard('cats', 'Gattini', '#e9dfcd', cats()),
@@ -251,6 +258,28 @@ export const LIBRARY: Pattern[] = [
   jacquard('heart-band', 'Cuori in fila', '#f7f4ef', heartBand()),
   jacquard('waves', 'Onde a due fili', '#23707a', waves()),
   jacquard('nordic-star', 'Stella nordica', '#23707a', stamp(plainChart(16, 16, ['#f7f4ef']), 'star', 0, 0)),
+  jacquard('nested-diamond', 'Jacquard di prova', '#f7f4ef', picture('#23707a', [
+    '....................',
+    '.........xx.........',
+    '........xxxx........',
+    '.......xxxxxx.......',
+    '......xxxxxxxx......',
+    '.....xxxxxxxxxx.....',
+    '....xxxxxxxxxxxx....',
+    '.....xxxxxxxxxx.....',
+    '......xxxxxxxx......',
+    '...xx..xxxxxx..xx...',
+    '....xx..xxxx..xx....',
+    '.....xx..xx..xx.....',
+    '......xx....xx......',
+    '.......xxxxxx.......',
+    '........xxxx........',
+    '....................',
+    '..x....x....x....x..',
+    '.xxx..xxx..xxx..xxx.',
+    '..x....x....x....x..',
+    '....................',
+  ])),
   jacquard('trees', 'Abeti', '#f7f4ef', stamp(bands(plainChart(10, 16, ['#3f6b4c', '#b8233f']), { 0: 2, 1: 2 }), 'tree', 3, 0)),
   jacquard('zigzag-color', 'Zigzag a tre colori', '#d9a02c', tricolorZigzag()),
 ]
