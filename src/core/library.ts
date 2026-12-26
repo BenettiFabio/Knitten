@@ -258,7 +258,7 @@ export const LIBRARY: Pattern[] = [
   jacquard('heart-band', 'Cuori in fila', '#f7f4ef', heartBand()),
   jacquard('waves', 'Onde a due fili', '#23707a', waves()),
   jacquard('nordic-star', 'Stella nordica', '#23707a', stamp(plainChart(16, 16, ['#f7f4ef']), 'star', 0, 0)),
-  jacquard('nested-diamond', 'Jacquard di prova', '#f7f4ef', picture('#23707a', [
+  jacquard('nested-diamond', 'Rombo con fiorellini', '#f7f4ef', picture('#23707a', [
     '....................',
     '.........xx.........',
     '........xxxx........',

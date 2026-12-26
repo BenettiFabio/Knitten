@@ -147,13 +147,11 @@ Dalle prime prove di Fabio sul telefono.
 - [x] 18 schemi pronti, foto a uncinetto, sciarpe e coperte
 - [ ] Far controllare tutto a chi lavora a uncinetto
 
-## Schemi di Fabio: da pubblicare
+## Schemi di Fabio: fatta
 
-- [x] "Incrocio di trecce" e "Jacquard di prova" in Schemi pronti (branch `feat/library-own-patterns`)
-- [ ] Nome definitivo per "Jacquard di prova" (Fabio)
-- [ ] Unire a `main` e pubblicare
+- [x] "Incrocio di trecce" e "Rombo con fiorellini" in Schemi pronti
 
-## Spostare un'area: da pubblicare
+## Spostare un'area: fatta
 
 - [x] "Sposta area" in Seleziona: trascinando, col dito o con le frecce; un solo Annulla
 - [ ] Prova su telefono reale (Fabio)
