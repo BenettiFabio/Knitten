@@ -8,9 +8,9 @@ import { MOTIFS, type Motif } from '../core/motifs'
 import type { Shape } from '../core/shapes'
 import type { Progress } from '../core/progress'
 import type { SymbolStyle } from '../render/glyphs'
-import { deleteMotif, deleteProject, listMotifs, listProjects, saveMotif, saveProject } from '../storage/projects'
+import { deleteMotif, deletePattern, deleteProject, listMotifs, listPatterns, listProjects, saveMotif, savePattern, saveProject } from '../storage/projects'
 import type { Backup } from '../storage/backup'
-import type { Project, Recipe } from '../storage/recipe'
+import { toRecipe, type OwnPattern, type Project, type Recipe } from '../storage/recipe'
 
 export type Tool = 'draw' | 'fill' | 'erase' | 'select' | 'move'
 
@@ -77,6 +77,7 @@ interface State {
   motifId: string
   mirrored: boolean
   ownMotifs: Motif[]
+  ownPatterns: OwnPattern[]
   /** Opposite corners of the selected area. */
   selection: { a: Cell; b: Cell } | null
   clip: Clip | null
@@ -118,6 +119,9 @@ interface State {
   toggleMirrored(): void
   addMotif(m: Omit<Motif, 'id'>): void
   removeMotif(id: string): void
+  /** Keeps a copy of the open chart among the ready-made ones. False if the same is already there. */
+  addPattern(): boolean
+  removePattern(id: string): void
   select(selection: State['selection']): void
   copy(clip: Clip): void
   setPasting(on: boolean): void
@@ -138,7 +142,7 @@ interface State {
   setProgress(p: Progress): void
   setWorking(on: boolean): void
   /** Adds what a backup holds, never replacing anything. */
-  restore(b: Backup): Promise<{ projects: number; motifs: number; already: number }>
+  restore(b: Backup): Promise<{ projects: number; motifs: number; patterns: number; already: number }>
   remove(id: string): Promise<void>
 }
 
@@ -167,6 +171,7 @@ export const useStore = create<State>()((set, get) => {
     motifId: 'cat-sitting',
     mirrored: false,
     ownMotifs: [],
+    ownPatterns: [],
     clip: null,
     style: readStyle(),
     saveFailed: false,
@@ -180,7 +185,7 @@ export const useStore = create<State>()((set, get) => {
         const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('storage timeout')), 4000))
         const [latest] = await Promise.race([listProjects(), timeout])
         if (latest) set(opened(latest))
-        set({ ownMotifs: await listMotifs() })
+        set({ ownMotifs: await listMotifs(), ownPatterns: await listPatterns() })
       } catch {
         set({ saveFailed: true })
       }
@@ -263,6 +268,20 @@ export const useStore = create<State>()((set, get) => {
       set({ ownMotifs: get().ownMotifs.filter((m) => m.id !== id), motifId: MOTIFS[0]!.id })
       deleteMotif(id).catch(() => set({ saveFailed: true }))
     },
+    addPattern() {
+      const { name, color, chart } = get().project
+      const kept = { name: name.trim() || 'Senza nome', color, chart }
+      const same = (p: OwnPattern) => toRecipe(p) === toRecipe(kept)
+      if (get().ownPatterns.some(same)) return false
+      const pattern = { id: crypto.randomUUID(), ...kept }
+      set({ ownPatterns: [...get().ownPatterns, pattern] })
+      savePattern(pattern).catch(() => set({ saveFailed: true }))
+      return true
+    },
+    removePattern(id) {
+      set({ ownPatterns: get().ownPatterns.filter((p) => p.id !== id) })
+      deletePattern(id).catch(() => set({ saveFailed: true }))
+    },
     select: (selection) => set({ selection, lastEditKey: null }),
     copy: (clip) => set({ clip, pasting: true, moving: false }),
     setPasting: (pasting) => set({ pasting: pasting && !!get().clip, moving: false }),
@@ -326,8 +345,11 @@ export const useStore = create<State>()((set, get) => {
       const own = new Set(get().ownMotifs.map((m) => m.id))
       const motifs = backup.motifs.filter((m) => !own.has(m.id))
       for (const m of motifs) await saveMotif(m)
-      set({ ownMotifs: [...get().ownMotifs, ...motifs] })
-      return { projects: backup.projects.length - already, motifs: motifs.length, already }
+      const kept = new Set(get().ownPatterns.map((p) => p.id))
+      const patterns = backup.patterns.filter((p) => !kept.has(p.id))
+      for (const p of patterns) await savePattern(p)
+      set({ ownMotifs: [...get().ownMotifs, ...motifs], ownPatterns: [...get().ownPatterns, ...patterns] })
+      return { projects: backup.projects.length - already, motifs: motifs.length, patterns: patterns.length, already }
     },
     remove: (id) => deleteProject(id),
   }

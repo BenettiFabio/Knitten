@@ -22,6 +22,9 @@ export interface Project {
   progress?: Progress
 }
 
+/** A chart kept among the ready-made ones, to start new projects from. */
+export type OwnPattern = Pick<Project, 'id' | 'name' | 'color' | 'chart'>
+
 const row = z
   .array(z.string())
   .min(1)
@@ -87,7 +90,7 @@ const details = ({ gauge, plan, yarn, notes }: Pick<Project, 'gauge' | 'plan' | 
   ...(notes && { notes }),
 })
 
-export function toRecipe(p: Project): string {
+export function toRecipe(p: Omit<Project, 'id' | 'updatedAt'> & Partial<Project>): string {
   const { rows, colors, accents = [], construction, craft, repeat } = p.chart
   // Single-colour recipes stay readable by the first version of the app.
   const colored = isColorwork(p.chart) || accents.length > 0

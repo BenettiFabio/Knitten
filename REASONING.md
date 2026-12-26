@@ -235,3 +235,13 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Scelta:** ogni spostamento è ricalcolato dallo schema di partenza, finché non si cambia selezione o si spegne il pulsante: ciò su cui l'area passa torna com'era, e basta un Annulla. L'area si ferma ai bordi e si allarga per non tagliare le trecce.
 **Nome:** "Sposta area", perché "Sposta" muove già la vista.
+
+## D44. Schemi propri (2026-12-26)
+
+**Scelta:** una copia separata dai progetti (database versione 3): eliminare o modificare il progetto non la tocca. **Copia di sicurezza:** diventa versione 3 solo se contiene schemi propri, così senza si apre ancora nelle versioni vecchie, e con non si perdono in silenzio.
+
+## D45. Il retro del jacquard (2026-12-26)
+
+**Scelte di Fabio:** lavoro girato (destra e sinistra scambiate), fili liberi con quelli oltre 5 maglie evidenziati, ogni filo solo dalla prima all'ultima maglia del suo colore, solo a schermo.
+**Con "Ripeti motivo"** i fili arrivano alla ripetizione accanto: si possono vedere fili lunghi che l'avviso sotto lo schema non conta, perché guarda un pezzo solo.
+**Semplificazione:** niente fili fermati, code o passaggi in verticale tra un ferro e l'altro. A uncinetto non c'è: i fili restano dentro le maglie.

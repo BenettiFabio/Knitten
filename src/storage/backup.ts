@@ -1,20 +1,22 @@
 import { z } from 'zod'
 import { COLOR_LIMIT, MAX_SIZE } from '../core/chart'
 import type { Motif } from '../core/motifs'
-import { progressSchema, readRecipe, RecipeError, toRecipe, type Project } from './recipe'
+import { progressSchema, readRecipe, RecipeError, toRecipe, type OwnPattern, type Project } from './recipe'
 
 /** Everything the person made, to move to another device or address. */
 export interface Backup {
   projects: Project[]
   motifs: Motif[]
+  patterns: OwnPattern[]
 }
 
 const FORMAT = 'knitting-project-backup'
 
 const backupSchema = z.object({
   format: z.literal(FORMAT),
-  /** Version 2 holds motifs with their own yarns. */
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  /** Version 2 holds motifs with their own yarns, version 3 the person's own patterns. */
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  patterns: z.array(z.object({ id: z.string().min(1).max(64), recipe: z.unknown() })).max(5000).optional(),
   projects: z
     .array(
       z.object({
@@ -41,22 +43,27 @@ const backupSchema = z.object({
     .max(5000),
 })
 
-export const toBackup = (projects: Project[], motifs: Motif[]) =>
+export const toBackup = (projects: Project[], motifs: Motif[], patterns: OwnPattern[] = []) =>
   JSON.stringify({
     format: FORMAT,
-    schemaVersion: motifs.some((m) => m.yarns) ? 2 : 1,
+    schemaVersion: patterns.length ? 3 : motifs.some((m) => m.yarns) ? 2 : 1,
     projects: projects.map((p) => ({ id: p.id, updatedAt: p.updatedAt, progress: p.progress, recipe: JSON.parse(toRecipe(p)) })),
     motifs,
+    ...(patterns.length && { patterns: patterns.map((p) => ({ id: p.id, recipe: JSON.parse(toRecipe(p)) })) }),
   })
 
 export const isBackup = (data: unknown) => (data as { format?: unknown } | null)?.format === FORMAT
 
 export function readBackup(data: unknown): Backup {
   const version = (data as { schemaVersion?: unknown }).schemaVersion
-  if (typeof version === 'number' && version > 2) throw new RecipeError("La copia viene da una versione più recente. Aggiorna l'app e riprova.")
+  if (typeof version === 'number' && version > 3) throw new RecipeError("La copia viene da una versione più recente. Aggiorna l'app e riprova.")
   const parsed = backupSchema.safeParse(data)
   if (!parsed.success) throw new RecipeError('La copia è incompleta o rovinata: non ho aggiunto niente.')
   // Every project is checked before anything is saved.
   const projects = parsed.data.projects.map(({ recipe, id, updatedAt, progress }) => ({ ...readRecipe(recipe), id, updatedAt, ...(progress && { progress }) }))
-  return { projects, motifs: parsed.data.motifs }
+  const patterns = (parsed.data.patterns ?? []).map(({ id, recipe }) => {
+    const { name, color, chart } = readRecipe(recipe)
+    return { id, name, color, chart }
+  })
+  return { projects, motifs: parsed.data.motifs, patterns }
 }

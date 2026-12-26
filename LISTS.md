@@ -156,9 +156,14 @@ Dalle prime prove di Fabio sul telefono.
 - [x] "Sposta area" in Seleziona: trascinando, col dito o con le frecce; un solo Annulla
 - [ ] Prova su telefono reale (Fabio)
 
+## Schemi propri e retro del lavoro: fatta
+
+- [x] "Salva tra i miei schemi" in Schemi pronti, compresi in Esporta tutto
+- [x] "Retro": il lavoro girato con i fili sospesi, in giallo quelli oltre 5 maglie
+- [ ] Far controllare il retro a chi lavora jacquard
+
 ## Idee
 
-- Salvare un proprio schema in una sezione personale di Schemi pronti, compresa in Esporta tutto
 - Uncinetto: granny square e centrini, cappelli e amigurumi (servono schemi rotondi, non a griglia)
 - APK Android, se l'app installata dal browser non basta
 - Corde che si intrecciano fra loro sul tessuto: troppo complesse per ora, dice la destinataria

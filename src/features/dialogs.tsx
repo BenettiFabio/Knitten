@@ -34,6 +34,15 @@ export function LibraryDialog({ onClose }: Props) {
   const create = useStore((s) => s.create)
   const [craft, setCraft] = useState<Craft>(craftOf(useStore((s) => s.project.chart)))
   const patterns = craft === 'crochet' ? CROCHET_LIBRARY : LIBRARY
+  const { project, ownPatterns, addPattern, removePattern } = useStore()
+  const own = ownPatterns.filter((p) => craftOf(p.chart) === craft)
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const keep = () => {
+    const name = project.name.trim() || 'Senza nome'
+    setMessage(addPattern() ? `“${name}” è tra i tuoi schemi.` : `“${name}” c’è già, uguale a questo.`)
+    setCraft(craftOf(project.chart))
+  }
   return (
     <Dialog title="Schemi pronti" onClose={onClose}>
       <div className="segments" role="group" aria-label="Tipo di lavoro">
@@ -44,6 +53,41 @@ export function LibraryDialog({ onClose }: Props) {
         ))}
       </div>
       <p>Scegline uno per iniziare un nuovo progetto. Quello aperto resta salvato.</p>
+      <section>
+        <h3>I miei schemi</h3>
+        <div className="actions">
+          <button className="secondary" onClick={keep}>
+            Salva tra i miei schemi
+          </button>
+        </div>
+        <p className="hint" role="status">
+          {message || 'Conserva una copia dello schema aperto, da cui iniziare altri lavori.'}
+        </p>
+        {own.length > 0 && (
+          <div className="gallery">
+            {own.map((p) => (
+              <div key={p.id} className="own-pattern">
+                <button
+                  onClick={() => {
+                    create({ name: p.name, chart: p.chart, color: p.color })
+                    onClose()
+                  }}
+                >
+                  <Swatch chart={p.chart} color={p.color} />
+                  <span>{p.name}</span>
+                </button>
+                <button
+                  className="text-button"
+                  aria-label={confirming === p.id ? `Togli per sempre ${p.name}` : `Togli ${p.name}`}
+                  onClick={() => (confirming === p.id ? removePattern(p.id) : setConfirming(p.id))}
+                >
+                  {confirming === p.id ? 'Togli per sempre' : 'Togli'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       {GROUPS.filter((g) => patterns.some((p) => p.group === g)).map((g) => (
         <section key={g}>
           <h3>{g}</h3>
@@ -68,7 +112,7 @@ export function LibraryDialog({ onClose }: Props) {
 }
 
 export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: string): void }) {
-  const { project, open, create, remove, restore, ownMotifs } = useStore()
+  const { project, open, create, remove, restore, ownMotifs, ownPatterns } = useStore()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -101,6 +145,7 @@ export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: st
       await refresh()
       const parts = [`Figure aggiunte: ${added.motifs}.`]
       if (added.motifs) parts.push('Le trovi in Figure.')
+      if (added.patterns) parts.push(`Schemi tuoi aggiunti: ${added.patterns}.`)
       if (added.projects) parts.unshift(`Progetti aggiunti: ${added.projects}.`)
       if (added.already) parts.push(`Progetti che avevi già: ${added.already}.`)
       setMessage(parts.join(' '))
@@ -115,8 +160,8 @@ export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: st
       await saveNow()
       const now = new Date()
       const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => `${n}`.padStart(2, '0')).join('-')
-      await saveFile(`knitten-copia-${day}.knit.json`, new Blob([toBackup(await listProjects(), ownMotifs)], { type: 'application/json' }))
-      setMessage('Copia pronta: contiene tutti i progetti e le tue figure.')
+      await saveFile(`knitten-copia-${day}.knit.json`, new Blob([toBackup(await listProjects(), ownMotifs, ownPatterns)], { type: 'application/json' }))
+      setMessage('Copia pronta: contiene tutti i progetti, i tuoi schemi e le tue figure.')
     } catch {
       setError('La copia non è stata salvata. Riprova.')
     }
@@ -228,7 +273,7 @@ export function ProjectsDialog({ onClose, onLink }: Props & { onLink(address: st
         ))}
       </ul>
       <p className="hint">
-        I progetti restano solo su questo dispositivo. Ogni tanto usa Esporta tutto e conserva il file: con Apri un file ritrovi progetti e figure,
+        I progetti restano solo su questo dispositivo. Ogni tanto usa Esporta tutto e conserva il file: con Apri un file ritrovi progetti, schemi e figure,
         anche su un altro dispositivo.
       </p>
     </Dialog>

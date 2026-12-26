@@ -16,10 +16,16 @@ const motifs = [
   { id: 'n', name: 'Fiore', art: ['a.', 'ba'], yarns: ['#b8233f', '#d9a02c'] },
 ]
 
+const patterns = LIBRARY.slice(-2).map(({ chart, id, name }) => ({ id, name, color: '#7d9a78', chart }))
+
 it('brings everything back', () => {
-  const data = JSON.parse(toBackup(projects, motifs))
+  const data = JSON.parse(toBackup(projects, motifs, patterns))
   expect(isBackup(data)).toBe(true)
-  expect(readBackup(data)).toEqual({ projects, motifs })
+  expect(readBackup(data)).toEqual({ projects, motifs, patterns })
+  // Without own patterns the file still opens in the previous version of the app.
+  const old = JSON.parse(toBackup(projects, motifs, []))
+  expect(old.schemaVersion).toBe(2)
+  expect(readBackup(old).patterns).toEqual([])
 })
 
 it('a recipe carries the gauge but not the place reached', () => {
@@ -32,7 +38,8 @@ it.each([
   ['a broken motif', { motifs: [{ id: 'a', name: 'a', art: ['x', 'xx'] }] }],
   ['a motif without its yarns', { motifs: [{ id: 'a', name: 'a', art: ['ab'], yarns: ['#000000'] }] }],
   ['negative progress', { projects: [{ id: 'a', updatedAt: 1, progress: { row: -1, times: 1, done: 0 }, recipe: JSON.parse(toRecipe(projects[0]!)) }] }],
-  ['a newer version', { schemaVersion: 3 }],
+  ['a newer version', { schemaVersion: 4 }],
+  ['a broken pattern', { patterns: [{ id: 'a', recipe: { rows: [] } }] }],
 ])('rejects %s', (_, change) => {
-  expect(() => readBackup({ ...JSON.parse(toBackup(projects, motifs)), ...change })).toThrow(RecipeError)
+  expect(() => readBackup({ ...JSON.parse(toBackup(projects, motifs, patterns)), ...change })).toThrow(RecipeError)
 })

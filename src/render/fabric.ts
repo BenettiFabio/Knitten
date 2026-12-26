@@ -1,4 +1,6 @@
 import type { Chart } from '../core/chart'
+import { LOOSE_FLOAT, rowFloats } from '../core/floats'
+import { stitch } from '../core/stitches'
 import { fabricLoops, type Fabric, type Loop } from '../core/topology'
 import { crochetHeights, drawCrochetTile } from './crochet'
 import { strand, yarnFrom, type Ctx, type Yarn } from './strand'
@@ -88,7 +90,72 @@ function drawLoop(ctx: Ctx, y: Yarn, w: number, h: number, l: Loop, below: Loop[
 /** Height of the whole chart as fabric, in stitch widths. Crochet rows are as tall as their tallest stitch. */
 export const fabricHeight = (chart: Chart) => (chart.craft ? crochetHeights(chart).reduce((a, b) => a + b, 0) : chart.rows.length * ROW_RATIO)
 
+/** What is behind the front of the work: knits show as purls, what was on the left is on the right. */
+function turned({ rows, width }: Fabric): Fabric {
+  return {
+    width,
+    rows: rows.map((row) =>
+      row.map((l) => ({
+        ...l,
+        x: width - l.x,
+        purl: !l.purl,
+        layer: l.stitch.cable ? (l.layer ? 0 : 1) : l.layer,
+        // Bobbles stick out on the other side.
+        stitch: l.stitch.id === 'bobble' ? stitch('k') : l.stitch,
+      })),
+    ),
+  }
+}
+
+/** The yarns carried behind each row. Long ones, that catch on fingers, are outlined. `rows` are already turned. */
+function drawFloats(ctx: Ctx, chart: Chart, yarns: Yarn[], w: number, { rows, width }: Fabric, repeats: boolean) {
+  const h = w * ROW_RATIO
+  const H = rows.length
+  // Seen from behind, the cell at `col` counts from the other side.
+  const place = (row: number, col: number) => {
+    const turn = Math.floor(col / width)
+    const loop = rows[row]!.find((l) => l.col === col - turn * width)
+    return (loop ? loop.x : width - (col - turn * width) - 0.5) - turn * width
+  }
+  const all = chart.rows.flatMap((_, row) => rowFloats(chart, row, repeats).map((f) => ({ ...f, row })))
+  // Long ones on top, so that their outline is never covered.
+  for (const f of all.sort((a, b) => a.length - b.length)) {
+    const yarn = yarns[f.color] ?? yarns[0]!
+    const [right, left] = [place(f.row, f.from) * w, place(f.row, f.to) * w]
+    // Each yarn at its own height: with three in a row they would hide each other.
+    const lane = ((f.color / Math.max(1, yarns.length - 1)) * 0.36 - 0.18) * h
+    const sag = Math.min(0.5, 0.12 + f.length * 0.04) * h
+    for (const r of [-1, 0, 1]) {
+      const y = (H - 1 - f.row + r * H + 0.42) * h + lane
+      if (y < -h || y > (H + 1) * h) continue
+      for (const dx of [-width * w, 0, width * w]) {
+        const [x0, x1] = [left + dx + w * 0.2, right + dx - w * 0.2]
+        if (x1 < -w || x0 > (width + 1) * w) continue
+        const points = [x0, y, (x0 + x1) / 2, y + sag * 2, x1, y] as const
+        if (f.length > LOOSE_FLOAT) {
+          ctx.lineCap = 'round'
+          for (const [style, extra] of [['#2f0d20', 0.36], ['#ffd23f', 0.24]] as const) {
+            ctx.beginPath()
+            ctx.moveTo(points[0], points[1])
+            ctx.quadraticCurveTo(points[2], points[3], points[4], points[5])
+            ctx.lineWidth = w * (0.2 + extra)
+            ctx.strokeStyle = style
+            ctx.stroke()
+          }
+        }
+        strand(ctx, yarn, w, w * 0.2, [...points])
+      }
+    }
+  }
+}
+
+/** Shows the side that stays inside. `repeats` joins the strands of neighbouring repeats. */
+export interface BackView {
+  repeats: boolean
+}
+
 export interface TileOptions {
+  back?: BackView
   /** Loops already worked out for this chart. */
   fabric?: Fabric
   detail?: boolean
@@ -100,9 +167,10 @@ export interface TileOptions {
  * Draws one repeat whose edges match when placed side by side.
  * Neighbouring repeats are drawn too and clipped by the canvas.
  */
-export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string, { fabric = fabricLoops(chart), detail = true, visible }: TileOptions = {}) {
+export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string, { fabric = fabricLoops(chart), detail = true, visible, back }: TileOptions = {}) {
   if (chart.craft) return drawCrochetTile(ctx, chart, w, color, fabric, detail)
-  const { rows, width } = fabric
+  const side = back ? turned(fabric) : fabric
+  const { rows, width } = side
   const main = yarnFrom(color, detail)
   const yarns = [main, ...(chart.accents ?? []).map((hex) => yarnFrom(hex, detail))]
   const h = w * ROW_RATIO
@@ -133,12 +201,13 @@ export function drawFabricTile(ctx: Ctx, chart: Chart, w: number, color: string,
       }
     }
   }
+  if (back) drawFloats(ctx, chart, yarns, w, side, back.repeats)
 }
 
 const rank = (l: Loop) => (l.stitch.id === 'yo' ? 0 : l.stitch.id === 'bobble' ? 4 : l.purl ? 1 : l.layer ? 3 : 2)
 
 /** Renders one repeat to its own canvas, keeping it within what phones can allocate. */
-export function fabricTile(chart: Chart, w: number, color: string): HTMLCanvasElement {
+export function fabricTile(chart: Chart, w: number, color: string, back?: BackView): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   const cols = chart.rows[0]!.length
   const tall = fabricHeight(chart)
@@ -148,6 +217,6 @@ export function fabricTile(chart: Chart, w: number, color: string): HTMLCanvasEl
   canvas.height = Math.max(1, Math.round(tall * size))
   const ctx = canvas.getContext('2d')!
   ctx.scale(canvas.width / (cols * size), canvas.height / (tall * size))
-  drawFabricTile(ctx, chart, size, color)
+  drawFabricTile(ctx, chart, size, color, { back })
   return canvas
 }

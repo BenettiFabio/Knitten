@@ -2,7 +2,7 @@ import { chartWidth, craftOf, isColorwork, rowTerms, stitchesInRow, type Chart }
 import { cropChart } from '../core/clip'
 import { stitchesOf } from '../core/stitches'
 import { drawChart, FONT, PRINT_THEME } from './chart'
-import { fabricHeight, fabricTile } from './fabric'
+import { fabricHeight, fabricTile, type BackView } from './fabric'
 import { drawGlyph, type SymbolStyle } from './glyphs'
 
 const TITLE_FONT = '"Fredoka Variable", system-ui, sans-serif'
@@ -120,17 +120,18 @@ interface Box {
   height: number
 }
 
-/** Covers a box with repeats, starting from the bottom right like the chart does. */
-export function paintFabric(ctx: CanvasRenderingContext2D, chart: Chart, color: string, stitchSize: number, box: Box, pixelRatio = 1) {
-  const tile = fabricTile(chart, stitchSize * pixelRatio, color)
+/** Covers a box with repeats, starting from the bottom right like the chart does. The back starts from the left: it is the same piece, turned. */
+export function paintFabric(ctx: CanvasRenderingContext2D, chart: Chart, color: string, stitchSize: number, box: Box, pixelRatio = 1, back?: BackView) {
+  const tile = fabricTile(chart, stitchSize * pixelRatio, color, back)
   const w = chartWidth(chart) * stitchSize
   const h = fabricHeight(chart) * stitchSize
+  const first = back ? box.x + Math.floor(box.width / w) * w : box.x + box.width - w
   ctx.save()
   ctx.beginPath()
   ctx.rect(box.x, box.y, box.width, box.height)
   ctx.clip()
   for (let y = box.y + box.height - h; y > box.y - h; y -= h) {
-    for (let x = box.x + box.width - w; x > box.x - w; x -= w) {
+    for (let x = first; x > box.x - w; x -= w) {
       // The extra half pixel hides seams between repeats.
       ctx.drawImage(tile, x, y, w + 0.5, h + 0.5)
     }

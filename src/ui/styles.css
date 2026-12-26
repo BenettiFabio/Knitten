@@ -81,6 +81,8 @@ main { flex: 1; display: grid; grid-template-rows: minmax(110px, 30fr) minmax(17
 .fabric-pane { position: relative; min-height: 0; background: var(--berry-soft); }
 .fabric-box { position: absolute; inset: 0; }
 .fabric-box canvas { width: 100%; height: 100%; }
+/* The same yellow that outlines the strands, in render/fabric.ts. */
+.back-note { position: absolute; top: 6px; left: 6px; max-width: calc(100% - 12px); padding: 3px 10px; border-left: 6px solid #ffd23f; border-radius: 6px; background: var(--raised); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
 .fabric-tools { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 8px; background: var(--berry); color: var(--on-berry); }
 .fabric-tools :focus-visible { outline-color: #fff; }
 .yarns { display: flex; overflow-x: auto; scrollbar-width: none; }
@@ -244,6 +246,8 @@ dialog::backdrop { background: #23081799; }
 @media (min-width: 900px) { .fabric-tools { flex-wrap: wrap; } }
 .project canvas { width: 100px; height: 64px; flex: none; border-radius: 6px; }
 .project strong, .project small { display: block; overflow-wrap: anywhere; }
+.own-pattern { display: grid; align-content: start; }
+.own-pattern .text-button { justify-self: start; padding: 0; }
 .project small, .hint, .export-options p { color: var(--muted); font-size: 15px; }
 .text-button { min-height: 44px; padding: 0 10px; color: var(--alert); font-weight: 700; }
 .export { display: grid; gap: 20px; }
@@ -270,6 +274,7 @@ fieldset input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 @media (max-width: 420px) {
   .fabric-view .icon-button { width: 40px; }
+  .fabric-view .chip { padding: 0 6px; }
 }
 
 @media (max-width: 899px) {

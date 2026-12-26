@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { advise } from './advice'
 import { COLOR_LIMIT, addYarn, createChart, paintColor, placeStitch, resize, validate, type Chart } from './chart'
 import { areaBetween, clipAsChart, copyArea, cropChart, moveArea, shiftArea, wholeStitches, mirrorArea, mirrorClip, mirrorStitch, motifFromArea, pasteClip } from './clip'
+import { rowFloats } from './floats'
 import { LIBRARY } from './library'
 import { stampMotif } from './motifs'
 import { STITCHES, stitch } from './stitches'
@@ -101,6 +102,25 @@ describe('own motifs and repeats', () => {
     expect(resize(c, 8, 3).repeat!.col).toBe(4)
     expect(resize(c, 3, 3).repeat).toBeUndefined()
     expect(resize(c, 6, 2).repeat).toBeUndefined()
+  })
+})
+
+describe('strands on the back', () => {
+  const base = { ...createChart(8, 1), accents: ['#111111'] }
+  const drawn = (cols: number[], chart: Chart = base) => cols.reduce((c, col) => paintColor(c, cell(0, col), cell(0, col), 1), chart)
+  it('join stitches of the same yarn, across repeats too', () => {
+    const c = drawn([2, 5])
+    const inside = [{ from: 1, to: 3, color: 0, length: 1 }, { from: 2, to: 5, color: 1, length: 2 }, { from: 4, to: 6, color: 0, length: 1 }]
+    expect(rowFloats(c, 0)).toEqual(inside)
+    expect(rowFloats(c, 0, true)).toEqual([...inside, { from: 5, to: 10, color: 1, length: 4 }])
+  })
+  it('a lone stitch reaches the next repeat, a single yarn leaves nothing', () => {
+    expect(rowFloats(drawn([3]), 0, true)).toContainEqual({ from: 3, to: 11, color: 1, length: 7 })
+    expect(rowFloats(base, 0, true)).toEqual([])
+  })
+  it('does not count cells without a stitch', () => {
+    const c = drawn([2, 5], placeStitch(base, 0, 3, 'none'))
+    expect(rowFloats(c, 0).find((f) => f.color === 1)!.length).toBe(1)
   })
 })
 

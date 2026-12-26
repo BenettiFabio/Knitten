@@ -31,7 +31,7 @@ async function recipe(page: Page) {
 }
 
 /** Waits until something with this name has really been written to the device. */
-async function waitUntilSaved(page: Page, store: 'projects' | 'motifs', name: string) {
+async function waitUntilSaved(page: Page, store: 'projects' | 'motifs' | 'patterns', name: string) {
   await expect
     .poll(() =>
       page.evaluate(
@@ -797,6 +797,54 @@ test('export everything, then find it on another device', async ({ page, browser
   await other.getByLabel('File della ricetta').setInputFiles(path)
   await expect(other.locator('.notice')).toContainText('Progetti che avevi già: 2')
   await other.context().close()
+})
+
+test('an own pattern stays after its project, and travels with the backup', async ({ page, browser }) => {
+  await menu(page, 'Schemi pronti')
+  await button(page, 'Rombo aran').click()
+  await page.getByLabel('Nome del progetto').fill('Il mio rombo')
+  await menu(page, 'Schemi pronti')
+  await button(page, 'Salva tra i miei schemi').click()
+  await button(page, 'Salva tra i miei schemi').click()
+  await expect(page.getByText('c’è già')).toBeVisible()
+  await expect(button(page, 'Il mio rombo')).toHaveCount(1)
+  await button(page, 'Chiudi').click()
+  const rows = (await recipe(page)).data.rows
+  await waitUntilSaved(page, 'patterns', 'Il mio rombo')
+  await page.reload()
+  await menu(page, 'Progetti')
+  const download = page.waitForEvent('download')
+  await button(page, 'Esporta tutto').click()
+  const path = await (await download).path()
+
+  const other = await (await browser.newContext({ locale: 'it-IT' })).newPage()
+  await other.goto('http://localhost:4179/')
+  await menu(other, 'Progetti')
+  await other.getByLabel('File della ricetta').setInputFiles(path)
+  await expect(other.locator('.notice')).toContainText('Schemi tuoi aggiunti: 1')
+  await button(other, 'Chiudi').click()
+  await menu(other, 'Schemi pronti')
+  await button(other, 'Il mio rombo').click()
+  expect((await recipe(other)).data.rows).toEqual(rows)
+  await menu(other, 'Schemi pronti')
+  await button(other, 'Togli Il mio rombo').click()
+  await button(other, 'Togli per sempre Il mio rombo').click()
+  await expect(button(other, 'Il mio rombo')).toBeHidden()
+  await other.context().close()
+})
+
+test('the back shows the strands, only for knitted colourwork', async ({ page }) => {
+  await expect(button(page, 'Retro')).toBeHidden()
+  await menu(page, 'Schemi pronti')
+  await button(page, 'Rombo con fiorellini').click()
+  const fabric = page.locator('.fabric-box canvas')
+  const front = await fabric.screenshot()
+  await button(page, 'Retro').click()
+  await expect(page.getByRole('img', { name: 'Anteprima del retro, con i fili sospesi' })).toBeVisible()
+  await expect(page.locator('.back-note')).toContainText('oltre 5 maglie')
+  expect((await fabric.screenshot()).equals(front)).toBe(false)
+  await button(page, 'Retro').click()
+  await expect(page.locator('.back-note')).toBeHidden()
 })
 
 test('a motif with its own colours travels to another device', async ({ page, browser }) => {

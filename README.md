@@ -57,6 +57,7 @@ Tocca **Tessuto** sopra la griglia: disegni sulla maglia e l'app scrive i simbol
 
 - In **Colori** scegli il filo con cui disegnare. Puoi averne fino a 12.
 - Per cambiare la tinta di un filo, selezionalo e scegli dalla barra dei colori accanto al tessuto.
+- **Retro**, sopra il tessuto, gira il lavoro: vedi i fili sospesi dietro. In giallo quelli che passano oltre 5 maglie, che possono impigliarsi. C'è solo ai ferri, negli schemi a più colori.
 - L'app avvisa se sul retro restano fili lunghi o se in un ferro ci sono più di due fili.
 
 ## Figure da timbrare
@@ -74,6 +75,14 @@ Tocca **Seleziona** e trascina su una parte dello schema. Poi puoi usare:
 - **Copia** e **Incolla**, anche in un altro progetto.
 - **Specchia** e **Svuota**.
 - **Segna ripetizione**, per indicare il motivo da ripetere. Le maglie fuori dal riquadro sono i bordi.
+
+## Conservare i propri schemi
+
+Uno schema che vuoi riusare può stare in **Schemi pronti**, insieme agli altri.
+
+- Con lo schema aperto: **Schemi pronti**, poi **Salva tra i miei schemi**.
+- Lo ritrovi in **I miei schemi**. Toccandolo inizi un progetto nuovo: l'originale non cambia.
+- **Togli** lo elimina da lì. I progetti che hai iniziato restano.
 
 ## Da una foto
 
@@ -123,7 +132,7 @@ La voce **Condividi** crea un link che contiene tutto lo schema.
 
 I progetti restano solo sul dispositivo: se cancelli i dati del browser spariscono.
 
-- Ogni tanto usa **Progetti**, **Esporta tutto** e conserva il file.
+- Ogni tanto usa **Progetti**, **Esporta tutto** e conserva il file: contiene progetti, **I miei schemi** e figure.
 - Per ritrovarli, anche su un altro telefono: **Progetti**, **Apri un file**.
 
 ## Installare e aggiornare

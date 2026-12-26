@@ -17,7 +17,7 @@ const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: Expo
 
 type MenuId = keyof typeof DIALOGS | 'work'
 const MENU: { id: MenuId; label: string; about: string; icon: IconName }[] = [
-  { id: 'library', label: 'Schemi pronti', about: 'Punti, trine, trecce e jacquard da cui partire', icon: 'library' },
+  { id: 'library', label: 'Schemi pronti', about: 'Punti, trine, trecce, jacquard e i tuoi', icon: 'library' },
   { id: 'projects', label: 'Progetti', about: 'I tuoi schemi, nuovi e salvati', icon: 'folder' },
   { id: 'work', label: 'Lavora', about: 'Contaferri e istruzioni, riga per riga', icon: 'work' },
   { id: 'measures', label: 'Capi', about: 'Cappello, calze, maglione: taglie e lana', icon: 'ruler' },
