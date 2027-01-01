@@ -1,5 +1,6 @@
 import { chartWidth, rowCounts, type Chart } from './chart'
 import { cropChart } from './clip'
+import type { Craft } from './stitches'
 
 /** Stitches and rows in 10 cm of a swatch. */
 export interface Gauge {
@@ -8,6 +9,9 @@ export interface Gauge {
 }
 
 export const GAUGE_LIMIT = 99
+
+/** Shown until the person has worked a swatch: common, but no substitute for it. */
+export const TYPICAL_GAUGE: Record<Craft, Gauge> = { knit: { stitches: 22, rows: 30 }, crochet: { stitches: 16, rows: 18 } }
 
 export const widthInCm = (gauge: Gauge, stitches: number) => (stitches / gauge.stitches) * 10
 export const heightInCm = (gauge: Gauge, rows: number) => (rows / gauge.rows) * 10

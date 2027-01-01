@@ -250,3 +250,11 @@ Vale per progetto e viaggia nella ricetta come campo facoltativo, senza cambiare
 
 **Scelta:** solo punti che stanno in una cella o in un incrocio e si spiegano da entrambi i lati. **Esclusi:** nupp, brioche, ferri accorciati (servono più ferri o un altro modello); 4 e 5 in 1, rari. **Compatibilità:** una ricetta con i punti nuovi non si apre in una versione vecchia, che lo dice.
 **Figure:** disegnate da noi. Con 36 la striscia era troppo lunga: si filtrano per tipo, e "Tutte" comprende quelle personali.
+
+## D47. Cerchi piatti, fuori dall'editor (2027-01-01)
+
+**Scelta:** un calcolatore con disegno, separato dalla griglia e dal progetto: una griglia non può mostrare un cerchio, e così la ricetta non cambia. Le ultime scelte restano in `localStorage`; senza scelte valgono tipo di lavoro e campione del progetto aperto, che non viene mai modificato. Solo cerchi piatti, per scelta di Fabio.
+**Numeri:** quelli convenzionali (6, 8, 12), non le altezze usate per il disegno, che sono approssimate e darebbero 9 per la mezza maglia alta. Per la maglia alta doppia 16, a metà tra 14 e 18. Per il legaccio 6 ogni 2 giri, dalla geometria, e non 8 come nella regola generica dei 4 a giro. Dove le fonti non concordano l'app scrive "circa".
+**Semplificazione:** le maglie sono considerate tutte larghe uguali, così un giro ha la somma dei numeri di tutti i giri fino a lì. Chi ha una mano diversa usa il proprio campione; numeri che non danno un cerchio vengono rifiutati con una spiegazione.
+**Sfalsamento:** un giro di aumenti sì e uno no gli aumenti si spostano a metà del tratto semplice, per non fare angoli.
+**Punti nuovi:** un test obbliga a dare a ogni punto un numero o un motivo.

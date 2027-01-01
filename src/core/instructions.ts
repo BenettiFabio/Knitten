@@ -147,6 +147,9 @@ const WORDS: Record<string, [string, string?]> = {
   dcinc: ['aumento a maglia alta', 'aumenti a maglia alta'],
 }
 
+/** Name of a stitch that has an Italian plural, to follow a number. */
+export const stitchWords = (id: string, count: number) => WORDS[id]![count === 1 ? 0 : 1]!
+
 const PHRASES: Record<string, string> = {
   k2tog: '2 insieme a diritto',
   ssk: 'accavallata semplice',

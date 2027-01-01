@@ -324,7 +324,7 @@ test('on a phone no button sits between fabric and chart', async ({ page }) => {
 })
 
 test('nothing is wider than the screen', async ({ page }) => {
-  for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Capi', 'Condividi', 'Guida', 'Scarica']) {
+  for (const name of [null, 'Schemi pronti', 'Progetti', 'Imposta', 'Capi', 'Cerchi', 'Condividi', 'Guida', 'Scarica']) {
     if (name) await menu(page, name)
     const overflow = await page.evaluate(() => {
       const root = document.querySelector('dialog') ?? document.documentElement
@@ -991,4 +991,85 @@ test('a photo becomes a chart, or joins the open one', async ({ page }) => {
   expect(new Set(joined.colors.flat()).size).toBeGreaterThan(2)
   await button(page, 'Annulla').click()
   await expect(button(page, 'Ripristina')).toBeEnabled()
+})
+
+test('flat circles: mixed stitches, knitting, and the choices stay', async ({ page }) => {
+  await menu(page, 'Cerchi')
+  const dialog = page.getByRole('dialog', { name: 'Cerchi' })
+  const rounds = dialog.getByRole('list').first().getByRole('listitem')
+  const narrow = async () => expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
+
+  // The open project is knitted.
+  await expect(button(page, 'Ai ferri')).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog).toContainText('Avvia 8 maglie')
+  await expect(rounds.nth(3)).toHaveText('Giro 4: *1 diritto, 1 aumento* per 8 volte. 24 maglie.')
+  await page.getByLabel('Punto 1', { exact: true }).selectOption('garter')
+  await expect(rounds.nth(2)).toHaveText('Giro 3: tutto a rovescio. 12 maglie.')
+
+  await button(page, 'A uncinetto').click()
+  const many = page.getByLabel('Giri, punto 1', { exact: true })
+  await many.fill('3')
+  await many.press('Enter')
+  await expect(button(page, 'Togli il punto 1')).toHaveCount(0)
+  await button(page, 'Aggiungi un altro punto').click()
+  await expect(page.getByLabel('Punto 2', { exact: true })).toHaveValue('dc')
+  await expect(rounds).toHaveText([/ 6 maglie\.$/, / 12 maglie\.$/, / 18 maglie\.$/, / 30 maglie\.$/, / 42 maglie\.$/])
+  await expect(dialog).toContainText('Dopo 5 giri: 42 maglie, diametro circa 8,5 cm')
+  await button(page, 'Più giri, punto 2').click()
+  await expect(dialog).toContainText('Dopo 6 giri: 54 maglie')
+  await expect(dialog.getByRole('img', { name: /Disegno del cerchio/ })).toBeVisible()
+  await narrow()
+
+  await page.getByLabel('Punto 2', { exact: true }).selectOption('own')
+  const high = page.getByLabel('Giri in 10 cm', { exact: true })
+  await high.fill('1')
+  await high.press('Enter')
+  await expect(dialog.getByRole('alert')).toContainText('non viene un cerchio')
+  await high.fill('10')
+  await high.press('Enter')
+  // 2π × 16 ÷ 10 = 10.
+  await expect(rounds.last()).toContainText('48 maglie.')
+  await narrow()
+
+  await page.reload()
+  await menu(page, 'Cerchi')
+  await expect(button(page, 'A uncinetto')).toHaveAttribute('aria-pressed', 'true')
+  await expect(rounds.last()).toContainText('48 maglie.')
+  await button(page, 'Togli il punto 2').click()
+  await expect(rounds).toHaveCount(3)
+  // Nothing of this belongs to the project.
+  await button(page, 'Chiudi').click()
+  await expect(button(page, 'Annulla')).toBeDisabled()
+})
+
+test('the circle instructions can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await menu(page, 'Cerchi')
+  await button(page, 'A uncinetto').click()
+  await button(page, 'Copia il testo').click()
+  await expect(page.getByText('Testo copiato')).toBeVisible()
+  const text = await page.evaluate(() => navigator.clipboard.readText())
+  expect(text).toContain('Cerchio a uncinetto')
+  expect(text).toContain('Giro 3: *1 maglia bassa, 1 aumento* per 6 volte. 18 maglie.')
+})
+
+test('the menu in a row never overflows the top bar', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 900, 'phones have the Menu button')
+  for (const width of [1240, 1300, 1366]) {
+    await page.setViewportSize({ width, height: 768 })
+    const state = await page.evaluate(() => {
+      const nav = document.querySelector('.top nav')!
+      const buttons = [...nav.querySelectorAll('button')]
+      return {
+        shown: getComputedStyle(nav).display !== 'none',
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        clipped: buttons.some((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth),
+        name: document.querySelector('.name')!.getBoundingClientRect().width,
+      }
+    })
+    expect(state.shown).toBe(true)
+    expect(state.overflow).toBeLessThanOrEqual(0)
+    expect(state.clipped).toBe(false)
+    expect(state.name).toBeGreaterThan(200)
+  }
 })

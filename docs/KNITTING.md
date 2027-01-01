@@ -144,6 +144,23 @@ Nel jacquard i fili non usati passano sul retro. Il lavoro classico (fair isle) 
 
 I nomi delle grane sono ambigui: "moss" e "seed" indicano punti diversi o lo stesso punto a seconda della fonte.
 
+## Cerchi piatti
+
+Stessa formula dell'uncinetto: `2π × maglie ÷ ferri` in 10 cm dice quante maglie aggiungere a ogni giro. Ai ferri si aumenta a giri alterni, quindi il doppio ogni 2 giri.
+
+| Lavoro | Maglie in più | Nota |
+| --- | --- | --- |
+| Maglia rasata, rasata rovescia, rasata ritorta | 8 ogni 2 giri | 4 a giro in media |
+| Legaccio | 6 ogni 2 giri | stima: con 2 giri alti come 1 maglia larga la formula dà 6,3; la regola generica dei 4 a giro darebbe 8 |
+| Altro punto | dal campione | arrotondato, tra 3 e 24 ogni 2 giri |
+
+- Si avviano le maglie di un paio di giri (8 o 6). Giri dispari senza aumenti, giri pari con aumenti davanti e dietro.
+- In un cerchio misto, al giro di aumento si sommano i numeri dei giri passati. Da una maglia ne escono al massimo 2: ciò che non ci sta passa al giro di aumento dopo.
+- Legaccio in tondo: giri dispari a rovescio, giri di aumento a diritto.
+- Trecce, trine, coste e maglie passate cambiano troppo le proporzioni: serve il campione.
+
+Fonti: [Medallion knitting](https://en.wikipedia.org/wiki/Medallion_knitting) (4 aumenti a giro in media, con un giro semplice in mezzo), [la formula](https://www.inspirepoint.com/yarn/knitting-a-flat-circle-the-math-27090-.htm), [cerchi a legaccio](https://static1.squarespace.com/static/5aa59f63aa49a1e31007d0a7/t/66353119c763ba61b6df48a5/1714762009708/Better+math+for+knitting+garter+stitch+circles.pdf) (proporzione 1:2, aumenti sui giri a diritto). Da far controllare a chi lavora a maglia.
+
 ## Altre fonti
 
 - [Elenco esteso di simboli](https://knittingchart.com/knitting-chart-symbols)

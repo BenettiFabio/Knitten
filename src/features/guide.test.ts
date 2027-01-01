@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { GUIDE } from './guide'
 
-const sources = Object.entries(import.meta.glob<string>(['./*.tsx', '../core/garment.ts'], { query: '?raw', import: 'default', eager: true }))
+const sources = Object.entries(import.meta.glob<string>(['./*.tsx', '../core/garment.ts', '../core/circle.ts'], { query: '?raw', import: 'default', eager: true }))
 const app = sources.filter(([path]) => !path.includes('Guide')).map(([, text]) => text).join('\n').replace(/’/g, "'").toLowerCase()
 
 it('reads every topic of the guide', () => {

@@ -3,6 +3,7 @@ import { fromLink, type Shared } from '../storage/link'
 import { Dialog } from '../ui/Dialog'
 import { Icon, type IconName } from '../ui/Icon'
 import { ChartCanvas } from './ChartCanvas'
+import { CirclesDialog } from './CirclesDialog'
 import { ExportDialog, LibraryDialog, ProjectsDialog, SettingsDialog } from './dialogs'
 import { FabricPane } from './FabricPane'
 import { GuideDialog } from './GuideDialog'
@@ -13,7 +14,7 @@ import { ShareDialog } from './ShareDialog'
 import { WorkPanel } from './WorkPanel'
 import { autosave, useStore } from './store'
 
-const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog, guide: GuideDialog, share: ShareDialog }
+const DIALOGS = { library: LibraryDialog, projects: ProjectsDialog, export: ExportDialog, settings: SettingsDialog, measures: MeasuresDialog, circles: CirclesDialog, guide: GuideDialog, share: ShareDialog }
 
 type MenuId = keyof typeof DIALOGS | 'work'
 const MENU: { id: MenuId; label: string; about: string; icon: IconName }[] = [
@@ -21,6 +22,7 @@ const MENU: { id: MenuId; label: string; about: string; icon: IconName }[] = [
   { id: 'projects', label: 'Progetti', about: 'I tuoi schemi, nuovi e salvati', icon: 'folder' },
   { id: 'work', label: 'Lavora', about: 'Contaferri e istruzioni, riga per riga', icon: 'work' },
   { id: 'measures', label: 'Capi', about: 'Cappello, calze, maglione: taglie e lana', icon: 'ruler' },
+  { id: 'circles', label: 'Cerchi', about: 'Quanti aumenti a ogni giro, per farli piatti', icon: 'circles' },
   { id: 'share', label: 'Condividi', about: 'Un link per altri o per un altro dispositivo', icon: 'share' },
   { id: 'export', label: 'Scarica', about: 'Immagine, PDF e ricetta', icon: 'download' },
   { id: 'settings', label: 'Imposta', about: 'Dimensioni, simboli e tema', icon: 'settings' },

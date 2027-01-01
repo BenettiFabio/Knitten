@@ -27,7 +27,7 @@ Ogni progetto è ai ferri oppure a uncinetto, e l'app si adatta da sola: punti, 
 - In **Progetti** ci sono **Nuovo schema**, ai ferri, e **Nuovo a uncinetto**.
 - A uncinetto trovi maglie basse e alte, **Traforo** con catenelle e ventagli, **Rilievo** con noccioline e coste.
 - Le istruzioni contano anche le catenelle per avviare e per salire a ogni riga.
-- Il disegno sul tessuto e i capi in taglia ci sono solo ai ferri; a uncinetto ci sono sciarpe e coperte.
+- Il disegno sul tessuto e i capi in taglia ci sono solo ai ferri; a uncinetto ci sono sciarpe, coperte e **Cerchi**.
 
 ## Muoversi nello schema
 
@@ -105,6 +105,19 @@ La voce **Capi** trasforma lo schema aperto in qualcosa da indossare.
 4. Con **Inserisci il peso** e una bilancia da cucina stima i gomitoli per ogni colore.
 
 Taglie e lana sono indicative: controlla sempre prima di iniziare un capo intero. In **Note** puoi scrivere ferri usati, marca della lana e altro.
+
+## Cerchi che restano piatti
+
+La voce **Cerchi** calcola quante maglie aggiungere a ogni giro, perché il cerchio non diventi una ciotola e non si arricci.
+
+1. Scegli **Ai ferri** o **A uncinetto**, poi il punto e quanti giri fare.
+2. Per cambiare punto a metà cerchio tocca **Aggiungi un altro punto**.
+3. Guarda il disegno: le zone piene sono gli aumenti. Sotto trovi le istruzioni giro per giro, con **Copia il testo**.
+
+- A uncinetto si aggiungono 6 maglie a giro a maglia bassa, 8 a mezza maglia alta, 12 a maglia alta. Ai ferri, a maglia rasata, 8 ogni 2 giri.
+- In **Tutti i punti** c'è il numero per ogni punto, o il motivo per cui non c'è.
+- Se il tuo cerchio si alza o si arriccia, scegli **Altro punto, dal mio campione** e scrivi maglie e giri in 10 cm.
+- Il diametro è una stima. Il cerchio non entra nello schema aperto: l'app ricorda solo le ultime scelte.
 
 ## Lavorare con il contaferri
 

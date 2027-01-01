@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { rowTerms } from '../core/chart'
-import { cm, castOn, GAUGE_LIMIT, heightInCm, widthInCm, type Gauge } from '../core/gauge'
+import { cm, castOn, GAUGE_LIMIT, heightInCm, TYPICAL_GAUGE, widthInCm } from '../core/gauge'
 import { completePlan, defaultPlan, garment, garmentKinds, GARMENTS, planFor, stitchesIn, type GarmentKind, type Piece, type Plan } from '../core/garment'
 import { DEFAULT_SWATCH, yarnNeeded, type YarnNeed } from '../core/yarn'
 import type { TextLine } from '../storage/files'
@@ -15,10 +15,6 @@ const yarnName = (n: number) => (n ? `Filo ${n + 1}` : 'Filo 1, base')
 const needText = ({ grams, balls }: YarnNeed, ball: number) =>
   grams <= 5 ? 'basta un avanzo, meno di 5 g' : `circa ${grams} g, ${balls === 1 ? '1 gomitolo' : `${balls} gomitoli`} da ${ball} g`
 const sizeText = (p: Piece) => `${cm(p.width)} × ${cm(p.height)}`
-
-/** Shown until the person has knitted a swatch: common, but no substitute for it. */
-const TYPICAL: Gauge = { stitches: 22, rows: 30 }
-const TYPICAL_CROCHET: Gauge = { stitches: 16, rows: 18 }
 
 /** Measures, yarn and notes as plain lines, for the PDF. Only what the person has set up. */
 export function measureLines({ chart, gauge, plan: chosen, yarn, notes }: Project): TextLine[] {
@@ -123,7 +119,7 @@ export function MeasuresDialog({ onClose }: { onClose(): void }) {
             <>
               <p>Lavora un quadrato di prova e conta maglie e {many} in 10 cm: servono per calcolare tutto il resto.</p>
               <div className="actions">
-                <button className="primary" onClick={() => update({ gauge: chart.craft ? TYPICAL_CROCHET : TYPICAL })}>
+                <button className="primary" onClick={() => update({ gauge: TYPICAL_GAUGE[chart.craft ?? 'knit'] })}>
                   Inserisci il campione
                 </button>
               </div>

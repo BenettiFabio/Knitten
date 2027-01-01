@@ -1,6 +1,6 @@
 # Lista lavori
 
-Aggiornata: 2026-12-26. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
+Aggiornata: 2027-01-01. Si lavora a **una versione per volta**; le idee nuove vanno in fondo, in "Idee".
 
 **Adesso: far provare la v2.0.0 alla destinataria.**
 
@@ -166,6 +166,14 @@ Dalle prime prove di Fabio sul telefono.
 
 - [x] 13 punti nuovi ai ferri, 9 schemi base, 18 figure divise per tipo
 - [ ] Far controllare nomi, spiegazioni e schemi nuovi a chi lavora a maglia
+
+## Cerchi piatti: fatta
+
+- [x] Voce "Cerchi": aumenti giro per giro, ai ferri e a uncinetto, anche con punti diversi
+- [x] Disegno con gli aumenti, diametro stimato, testo da copiare
+- [x] Numero dal proprio campione per tutti gli altri punti
+- [ ] Far controllare numeri e istruzioni a chi lavora, soprattutto maglia alta doppia, rilievi, noccioline e legaccio
+- [ ] Prova su telefono reale (Fabio)
 
 ## Idee
 
